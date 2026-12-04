@@ -11,7 +11,11 @@
   const sealBtn = $('sealBtn');
   const sealDot = $('sealDot');
   const dateLine = $('dateLine');
+  const almanacRibbonText = $('almanacRibbonText');
   const muteBtn = $('muteBtn');
+  const iconSoundOn = $('iconSoundOn');
+  const iconSoundOff = $('iconSoundOff');
+  const muteLabel = $('muteLabel');
   const historyBtn = $('historyBtn');
   const stagePrompt = $('stagePrompt');
   const cylinderStage = $('cylinderStage');
@@ -91,6 +95,20 @@
   let decayTimer = null;
   let motionListening = false;
   let toastTimer = null;
+  let lastFocusedEl = null;
+
+  function prefersReducedMotion() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function closeModal(modalEl) {
+    if (!modalEl || !modalEl.classList.contains('open')) return;
+    modalEl.classList.remove('open');
+    if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+      try { lastFocusedEl.focus(); } catch (_) {}
+      lastFocusedEl = null;
+    }
+  }
 
   // === 工具函数 ===
   function showToast(msg, ms) {
@@ -108,6 +126,10 @@
     const day = d.getDate();
     const alm = DATA.getTodayAlmanac(d);
     dateLine.textContent = `${m}月${day}日 · ${alm.dayGZ}日 · ${alm.jianChu}`;
+    if (almanacRibbonText) {
+      const topYi = alm.yi.split('、').slice(0, 2).join('、');
+      almanacRibbonText.textContent = `${alm.ganZhiFull} · ${alm.godName}${alm.godType} · 宜${topYi}`;
+    }
   }
 
   function saveState() {
@@ -144,8 +166,10 @@
       title: result.slip.title,
       level: result.slip.level,
       luckyNum: result.luckyNum,
+      cardCode: result.card ? result.card.code : '',
       cardLabel: result.card ? result.card.label : '',
-      displayMode: result.displayMode
+      displayMode: result.displayMode,
+      almanac: result.almanac
     });
     try {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 24)));
@@ -314,11 +338,15 @@
   }
 
   // === 直接展开为精美高清签卡 ===
-  function renderSlipModal(result) {
+  function renderSlipModal(result, skipHistory) {
+    lastFocusedEl = document.activeElement;
     currentResult = result;
     updatePosterPreview();
-    pushHistory(result);
+    if (!skipHistory) {
+      pushHistory(result);
+    }
     slipModal.classList.add('open');
+    closeSlipBtn.focus({ preventScroll: true });
     AUDIO.playChime();
   }
 
@@ -342,9 +370,12 @@
 
     const result = drawFortune();
     flyingStickText.textContent = result.slip.level.slice(0, 2);
-    flyingStick.classList.remove('eject');
-    void flyingStick.offsetWidth; // reflow
-    flyingStick.classList.add('eject');
+    const reduced = prefersReducedMotion();
+    if (!reduced) {
+      flyingStick.classList.remove('eject');
+      void flyingStick.offsetWidth; // reflow
+      flyingStick.classList.add('eject');
+    }
 
     AUDIO.playStickDrop();
     triggerVibrate([30, 45, 20]);
@@ -355,7 +386,7 @@
       setMeter(0);
       isDrawing = false;
       stagePrompt.textContent = '默念心中所问，轻摇竹筒';
-    }, 680);
+    }, reduced ? 120 : 680);
   }
 
   // 点击按钮/签筒时的模拟摇晃流程（桌面与手机通用）
@@ -363,6 +394,12 @@
     if (isDrawing || slipModal.classList.contains('open') || magicModal.classList.contains('open')) return;
     AUDIO.unlock();
     requestMotionIfNeededSilently();
+
+    if (prefersReducedMotion()) {
+      AUDIO.playRattleBurst(0.7);
+      completeDraw();
+      return;
+    }
 
     isDrawing = true;
     cylinderStage.classList.add('shaking');
@@ -1296,31 +1333,55 @@
     if (line) ctx.fillText(line, x, cy);
   }
 
-  // === 历史签簿 ===
+  // === 历史签簿（点击任意历史记录可重新展开精美签卡） ===
   function openHistoryModal() {
+    lastFocusedEl = document.activeElement;
     const list = getHistory();
     if (!list.length) {
-      historyList.innerHTML = '<div style="text-align:center;color:#938577;padding:28px 0;font-size:13px;">今日尚未求签，轻摇竹筒试一试吧</div>';
+      historyList.innerHTML = '<div style="text-align:center;color:#6a5d51;padding:28px 0;font-size:13px;">今日尚未求签，轻摇竹筒试一试吧</div>';
     } else {
-      historyList.innerHTML = list.map((item) => {
+      historyList.innerHTML = list.map((item, idx) => {
         const extra =
           item.displayMode === 'num'
             ? `吉数 ${item.luckyNum}`
             : item.displayMode === 'card'
             ? `守护牌 ${item.cardLabel}`
             : `吉数 ${item.luckyNum} · ${item.cardLabel}`;
+        const badgeColor = item.level === '小凶' || item.level === '下下签'
+          ? '#5f564f'
+          : item.level === '中平'
+          ? '#8a6b39'
+          : '#b6342a';
         return `
-          <div class="history-item">
+          <button type="button" class="history-item" data-idx="${idx}">
             <div>
-              <div style="font-weight:600;color:#231d19;">${item.title} <span style="font-size:12px;color:#b9362c;margin-left:4px;">${item.level}</span></div>
+              <div style="font-weight:600;color:#1c1917;font-size:15px;">${item.title} <span style="font-size:12px;color:${badgeColor};margin-left:5px;">${item.level}</span></div>
               <div class="history-meta">${item.time} · ${extra}</div>
             </div>
-            <div style="font-size:18px;font-weight:700;color:#6f4c2b;">${item.displayMode === 'card' ? item.cardLabel : item.luckyNum}</div>
-          </div>
+            <div style="font-size:19px;font-weight:700;color:#6f4c2b;font-family:Georgia,serif;">${item.displayMode === 'card' ? item.cardLabel : item.luckyNum}</div>
+          </button>
         `;
       }).join('');
     }
     historyModal.classList.add('open');
+    closeHistoryBtn.focus({ preventScroll: true });
+  }
+
+  function reopenHistoryItem(idx) {
+    const list = getHistory();
+    const item = list[idx];
+    if (!item) return;
+    const slip = DATA.slips.find((s) => s.title === item.title) || DATA.slips[0];
+    const cardCode = item.cardCode || DATA.getMnemonicaCardAt(item.luckyNum || 1);
+    const almanac = item.almanac || DATA.getTodayAlmanac(new Date());
+    historyModal.classList.remove('open');
+    renderSlipModal({
+      slip,
+      almanac,
+      luckyNum: item.luckyNum || 1,
+      card: DATA.formatCard(cardCode),
+      displayMode: item.displayMode || 'both'
+    }, true);
   }
 
   // === 注册离线 Service Worker ===
@@ -1344,11 +1405,20 @@
 
     shakeBtn.addEventListener('click', startAnimatedShake);
     cylinderStage.addEventListener('click', startAnimatedShake);
+    cylinderStage.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        startAnimatedShake();
+      }
+    });
 
     muteBtn.addEventListener('click', () => {
       const next = !AUDIO.isMuted();
       AUDIO.setMuted(next);
-      muteBtn.textContent = next ? '🔇 静' : '🔊 声';
+      iconSoundOn.classList.toggle('hidden', next);
+      iconSoundOff.classList.toggle('hidden', !next);
+      muteLabel.textContent = next ? '静音' : '声效';
+      muteBtn.setAttribute('aria-pressed', String(next));
       if (!next) {
         AUDIO.unlock();
         AUDIO.playRattleBurst(0.45);
@@ -1356,14 +1426,19 @@
     });
 
     historyBtn.addEventListener('click', openHistoryModal);
-    closeHistoryBtn.addEventListener('click', () => historyModal.classList.remove('open'));
+    closeHistoryBtn.addEventListener('click', () => closeModal(historyModal));
     historyModal.addEventListener('click', (e) => {
-      if (e.target === historyModal) historyModal.classList.remove('open');
+      if (e.target === historyModal) closeModal(historyModal);
+    });
+    historyList.addEventListener('click', (e) => {
+      const row = e.target.closest('.history-item[data-idx]');
+      if (!row) return;
+      reopenHistoryItem(Number(row.dataset.idx));
     });
 
     redrawBtn.addEventListener('click', () => {
       slipModal.classList.remove('open');
-      setTimeout(startAnimatedShake, 220);
+      setTimeout(startAnimatedShake, 200);
     });
 
     posterThemePills.addEventListener('click', (e) => {
@@ -1371,20 +1446,30 @@
       if (!btn) return;
       currentPosterTheme = btn.dataset.theme;
       posterThemePills.querySelectorAll('.theme-pill').forEach((p) => {
-        p.classList.toggle('active', p === btn);
+        const active = p === btn;
+        p.classList.toggle('active', active);
+        p.setAttribute('aria-selected', String(active));
       });
       updatePosterPreview();
     });
 
-    closeSlipBtn.addEventListener('click', () => slipModal.classList.remove('open'));
+    closeSlipBtn.addEventListener('click', () => closeModal(slipModal));
     sharePosterBtn.addEventListener('click', shareOrDownloadPoster);
 
     slipModal.addEventListener('click', (e) => {
-      if (e.target === slipModal) slipModal.classList.remove('open');
+      if (e.target === slipModal) closeModal(slipModal);
     });
 
     magicModal.addEventListener('click', (e) => {
-      if (e.target === magicModal) magicModal.classList.remove('open');
+      if (e.target === magicModal) closeModal(magicModal);
+    });
+
+    // Escape 键优雅关闭当前弹窗并归还焦点
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (magicModal.classList.contains('open')) closeModal(magicModal);
+      else if (slipModal.classList.contains('open')) closeModal(slipModal);
+      else if (historyModal.classList.contains('open')) closeModal(historyModal);
     });
   }
 
