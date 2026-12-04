@@ -161,6 +161,7 @@
         <div id="slipPoem" class="slip-poem"></div>
         <p id="slipExplain" class="slip-explain"></p>
 
+        <div id="almanacBasis" class="almanac-basis">今日黄历 · 干支推算</div>
         <div class="yiji-grid">
           <div class="yiji-box"><span class="yiji-tag yi">宜</span><span id="slipYi"></span></div>
           <div class="yiji-box"><span class="yiji-tag ji">忌</span><span id="slipJi"></span></div>
@@ -226,23 +227,14 @@
         </div>
       </div>
 
-      <!-- 2. 莫妮卡 / 叠牌实时联动（核心！） -->
+      <!-- 2. Mnemonica 莫妮卡牌序实时联动 -->
       <div class="magic-section">
         <div class="magic-section-title">
-          <span>叠牌 ACAAN 联动</span>
+          <span>Mnemonica 莫妮卡牌序联动</span>
           <button id="toggleStackTableBtn" type="button" style="background:none;border:none;color:#d7ba7d;font-size:11.5px;cursor:pointer;">展开 52 张速查 ▾</button>
         </div>
 
         <div class="field-row" style="margin-top:0;">
-          <label for="stackSelect">叠牌体系</label>
-          <select id="stackSelect" class="dark-select">
-            <option value="mnemonica">莫妮卡牌序 (Mnemonica)</option>
-            <option value="aronson">Aronson 叠牌</option>
-            <option value="sistebbins">Si Stebbins (+3)</option>
-          </select>
-        </div>
-
-        <div class="field-row">
           <label for="refModeSelect">切牌校准（可选）</label>
           <div class="card-picker-inline">
             <select id="refModeSelect" class="dark-select" style="min-width:70px;padding:6px;">

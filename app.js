@@ -31,6 +31,7 @@
   const slipBadge = $('slipBadge');
   const slipPoem = $('slipPoem');
   const slipExplain = $('slipExplain');
+  const almanacBasis = $('almanacBasis');
   const slipYi = $('slipYi');
   const slipJi = $('slipJi');
   const luckyBar = $('luckyBar');
@@ -54,7 +55,6 @@
   const nthConfigRow = $('nthConfigRow');
   const hitOnNthInput = $('hitOnNth');
   const stealthTipRow = $('stealthTipRow');
-  const stackSelect = $('stackSelect');
   const refModeSelect = $('refModeSelect');
   const refSuit = $('refSuit');
   const refRank = $('refRank');
@@ -84,7 +84,6 @@
     targetCard: null,   // e.g. 'H8' or null
     displayMode: 'both',// 'both' | 'num' | 'card'
     autoReset: true,
-    stackKey: 'mnemonica',
     refMode: 'bottom',
     refCard: ''         // '' = 原序
   };
@@ -111,10 +110,10 @@
 
   function formatTodayHeader() {
     const d = new Date();
-    const week = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
     const m = d.getMonth() + 1;
     const day = d.getDate();
-    dateLine.textContent = `${m}月${day}日 · 星期${week} · 每日灵签`;
+    const alm = DATA.getTodayAlmanac(d);
+    dateLine.textContent = `${m}月${day}日 · ${alm.dayGZ}日 · ${alm.jianChu}`;
   }
 
   function saveState() {
@@ -302,6 +301,7 @@
 
     return {
       slip,
+      almanac: DATA.getTodayAlmanac(new Date()),
       luckyNum,
       card: DATA.formatCard(cardCode),
       displayMode: magicState.displayMode || 'both'
@@ -311,7 +311,7 @@
   // === 展示签文弹窗 ===
   function renderSlipModal(result) {
     currentResult = result;
-    const { slip, luckyNum, card, displayMode } = result;
+    const { slip, almanac, luckyNum, card, displayMode } = result;
 
     slipNo.textContent = `第 ${DATA.toChineseFormal(luckyNum)} 签`;
     slipTitle.textContent = slip.title;
@@ -319,8 +319,9 @@
     slipBadge.className = 'slip-badge ' + (slip.tier === 'top' ? 'top' : slip.tier === 'bait' ? 'bait' : '');
     slipPoem.innerHTML = slip.poem.map((line) => `<div>${line}</div>`).join('');
     slipExplain.textContent = slip.explain;
-    slipYi.textContent = slip.yi;
-    slipJi.textContent = slip.ji;
+    almanacBasis.textContent = `黄历依据 · ${almanac.basisLabel}`;
+    slipYi.textContent = almanac.yi;
+    slipJi.textContent = almanac.ji;
 
     slipLuckyNum.textContent = String(luckyNum);
     if (card) {
@@ -575,13 +576,12 @@
   }
 
   function updateStackPreview() {
-    const stackKey = stackSelect.value;
     const refMode = refModeSelect.value;
     const refCode = getRefCardCode();
     const chosenCardCode = stackCardSuit.value + stackCardRank.value;
 
-    const pos = DATA.getStackPosition(stackKey, chosenCardCode, refCode, refMode);
-    const rotated = DATA.getRotatedStack(stackKey, refCode, refMode);
+    const pos = DATA.getMnemonicaPosition(chosenCardCode, refCode, refMode);
+    const rotated = DATA.getRotatedMnemonica(refCode, refMode);
     const cardInfo = DATA.formatCard(chosenCardCode);
 
     let html = '';
@@ -591,14 +591,14 @@
       const refDesc = refCode
         ? `${refMode === 'bottom' ? '底牌' : '顶牌'} ${DATA.formatCard(refCode).label}`
         : '原序（顶牌 ' + DATA.formatCard(rotated[0]).label + '）';
-      html += `<div><b>${cardInfo.label}</b> 在当前牌堆为第 <b style="color:#ffdf85;font-size:15px;">${pos}</b> 位</div>`;
+      html += `<div><b>${cardInfo.label}</b> 在当前 Mnemonica 为第 <b style="color:#ffdf85;font-size:15px;">${pos}</b> 位</div>`;
       html += `<div style="opacity:0.85;font-size:11.5px;margin-top:2px;">校准：${refDesc} · 上邻 ${prevCard.label} / 下邻 ${nextCard.label}</div>`;
     }
 
     // 同时反向显示当前目标吉数对应的牌（若已填数字）
     const numVal = parseInt(targetNumberInput.value, 10);
     if (numVal >= 1 && numVal <= 52) {
-      const revCode = DATA.getCardAtStackPosition(stackKey, numVal, refCode, refMode);
+      const revCode = DATA.getMnemonicaCardAt(numVal, refCode, refMode);
       const revInfo = DATA.formatCard(revCode);
       if (revInfo) {
         html += `<div style="margin-top:5px;padding-top:5px;border-top:1px dashed rgba(215,186,125,0.28);">反推：当前第 <b>${numVal}</b> 位是 <b>${revInfo.label}</b></div>`;
@@ -650,7 +650,6 @@
     // 填充当前状态
     syncModeUI(magicState.mode);
     hitOnNthInput.value = magicState.hitOnNth || 2;
-    stackSelect.value = magicState.stackKey || 'mnemonica';
     refModeSelect.value = magicState.refMode || 'bottom';
     if (magicState.refCard) {
       refSuit.value = magicState.refCard[0];
@@ -685,7 +684,6 @@
     magicState.targetCard = targetSuit.value ? targetSuit.value + targetRank.value : null;
     magicState.displayMode = displayModeSelect.value;
     magicState.autoReset = autoResetChk.checked;
-    magicState.stackKey = stackSelect.value;
     magicState.refMode = refModeSelect.value;
     magicState.refCard = getRefCardCode();
     saveState();
@@ -704,27 +702,25 @@
       if (active) syncModeUI(active.dataset.mode);
     });
 
-    [stackSelect, refModeSelect, refSuit, refRank, stackCardSuit, stackCardRank, targetNumberInput].forEach((el) => {
+    [refModeSelect, refSuit, refRank, stackCardSuit, stackCardRank, targetNumberInput].forEach((el) => {
       el.addEventListener('change', updateStackPreview);
       el.addEventListener('input', updateStackPreview);
     });
 
     applyStackBtn.addEventListener('click', () => {
-      const stackKey = stackSelect.value;
       const refCode = getRefCardCode();
       const cardCode = stackCardSuit.value + stackCardRank.value;
-      const pos = DATA.getStackPosition(stackKey, cardCode, refCode, refModeSelect.value);
+      const pos = DATA.getMnemonicaPosition(cardCode, refCode, refModeSelect.value);
       if (pos) {
         targetNumberInput.value = String(pos);
         targetSuit.value = cardCode[0];
         targetRank.value = cardCode.slice(1);
-        // 如果当前还在公平模式，自动切到“第 N 摇必中”方便表演
         const active = modeSeg.querySelector('.seg-btn.active');
         if (active && active.dataset.mode === 'fair') {
           syncModeUI('nth');
         }
         updateStackPreview();
-        showToast(`莫妮卡已锁定：第 ${pos} 位 (${DATA.formatCard(cardCode).label})`);
+        showToast(`Mnemonica 已锁定：第 ${pos} 位 (${DATA.formatCard(cardCode).label})`);
       }
     });
 
@@ -787,7 +783,7 @@
   // === 生成高清宣纸签文纪念图 (Canvas) ===
   function exportSlipImage() {
     if (!currentResult) return;
-    const { slip, luckyNum, card, displayMode } = currentResult;
+    const { slip, almanac, luckyNum, card, displayMode } = currentResult;
 
     const canvas = document.createElement('canvas');
     const W = 750;
@@ -858,20 +854,24 @@
     ctx.font = '27px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
     wrapText(ctx, slip.explain, 92, 608, W - 184, 44);
 
-    // 6. 宜忌
+    // 6. 今日黄历依据与宜忌
+    ctx.fillStyle = '#938577';
+    ctx.font = '20px -apple-system, "PingFang SC", sans-serif';
+    ctx.fillText(`黄历 · ${almanac.basisLabel}`, 92, 718);
+
     ctx.fillStyle = '#3F7A58';
     ctx.font = 'bold 24px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillText('宜', 92, 760);
+    ctx.fillText('宜', 92, 766);
     ctx.fillStyle = '#4A4038';
     ctx.font = '24px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillText(slip.yi, 134, 760);
+    ctx.fillText(almanac.yi, 134, 766);
 
     ctx.fillStyle = '#9B4B43';
     ctx.font = 'bold 24px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillText('忌', 92, 808);
+    ctx.fillText('忌', 92, 812);
     ctx.fillStyle = '#4A4038';
     ctx.font = '24px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillText(slip.ji, 134, 808);
+    ctx.fillText(almanac.ji, 134, 812);
 
     // 7. 底部吉数 & 守护牌卡片
     ctx.fillStyle = '#F6ECDC';

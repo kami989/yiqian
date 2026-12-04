@@ -1,5 +1,5 @@
-// 《一签》离线缓存 Service Worker (PWA)
-const CACHE_NAME = 'yiqian-pwa-v1';
+// 《一签》离线缓存 Service Worker (PWA - Network-First 保证在线立即同步最新版，断网无缝离线)
+const CACHE_NAME = 'yiqian-pwa-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -28,12 +28,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
-      return cached || fetch(event.request).then((res) => {
+    fetch(event.request)
+      .then((res) => {
         const clone = res.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
         return res;
-      }).catch(() => cached);
-    })
+      })
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });
