@@ -146,62 +146,23 @@
   <!-- 右下角极隐形单点触发区（供自由重摇时暗中点亮“下一摇必中”） -->
   <button id="stealthCorner" class="stealth-corner" type="button" aria-hidden="true" tabindex="-1"></button>
 
-  <!-- 签文展开弹窗 -->
+  <!-- 签文结果（直接以精美高清签卡形态展开，支持实时切换主题、长按保存或重摇） -->
   <div id="slipModal" class="modal-overlay" role="dialog" aria-modal="true">
-    <div class="slip-card">
-      <div class="slip-inner-frame">
-        <div class="slip-header">
-          <div>
-            <div id="slipNo" class="slip-no">第 拾肆 签</div>
-            <h2 id="slipTitle" class="slip-title">云开见月</h2>
-          </div>
-          <div id="slipBadge" class="slip-badge top">上上签</div>
-        </div>
-
-        <div id="slipPoem" class="slip-poem"></div>
-        <p id="slipExplain" class="slip-explain"></p>
-
-        <div id="almanacBasis" class="almanac-basis">今日黄历 · 干支推算</div>
-        <div class="yiji-grid">
-          <div class="yiji-box"><span class="yiji-tag yi">宜</span><span id="slipYi"></span></div>
-          <div class="yiji-box"><span class="yiji-tag ji">忌</span><span id="slipJi"></span></div>
-        </div>
-
-        <div id="luckyBar" class="lucky-bar">
-          <div id="luckyNumChip" class="lucky-chip">
-            <span class="lucky-label">今日吉数</span>
-            <span id="slipLuckyNum" class="lucky-val">14</span>
-          </div>
-          <div id="luckyCardChip" class="lucky-chip">
-            <span class="lucky-label">守护牌</span>
-            <span id="slipLuckyCard" class="lucky-val red">♥ 7</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="slip-actions">
-        <button id="redrawBtn" class="btn-outline" type="button">不满意，重摇</button>
-        <button id="saveCardBtn" class="btn-solid" type="button">生成精美签卡</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 精美签卡预览与保存弹窗 -->
-  <div id="posterModal" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="poster-sheet">
       <div class="poster-head">
         <div class="theme-pills" id="posterThemePills">
           <button type="button" class="theme-pill active" data-theme="paper">洒金宣纸</button>
           <button type="button" class="theme-pill" data-theme="ink">玄墨鎏金</button>
         </div>
-        <button id="closePosterBtn" class="close-x" type="button">×</button>
+        <button id="closeSlipBtn" class="close-x" type="button">×</button>
       </div>
       <div class="poster-frame">
-        <img id="posterPreviewImg" class="poster-img" alt="一签纪念签卡" />
+        <img id="posterPreviewImg" class="poster-img" alt="一签灵签卡" />
       </div>
-      <div class="poster-tip">长按上方签卡可保存相册或转发好友</div>
-      <div class="poster-actions">
-        <button id="sharePosterBtn" class="btn-solid" style="width:100%;" type="button">保存 / 分享给好友</button>
+      <div class="poster-tip">长按签卡直接存相册 · 点击顶部可切换风格</div>
+      <div class="poster-actions-grid">
+        <button id="redrawBtn" class="btn-outline-dark" type="button">不满意，重摇</button>
+        <button id="sharePosterBtn" class="btn-solid" type="button">保存 / 分享签卡</button>
       </div>
     </div>
   </div>

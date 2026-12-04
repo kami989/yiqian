@@ -24,29 +24,12 @@
   const footerMotto = $('footerMotto');
   const stealthCorner = $('stealthCorner');
 
-  // 签文弹窗
+  // 签文结果（直接展开为精美高清签卡）
   const slipModal = $('slipModal');
-  const slipNo = $('slipNo');
-  const slipTitle = $('slipTitle');
-  const slipBadge = $('slipBadge');
-  const slipPoem = $('slipPoem');
-  const slipExplain = $('slipExplain');
-  const almanacBasis = $('almanacBasis');
-  const slipYi = $('slipYi');
-  const slipJi = $('slipJi');
-  const luckyBar = $('luckyBar');
-  const luckyNumChip = $('luckyNumChip');
-  const luckyCardChip = $('luckyCardChip');
-  const slipLuckyNum = $('slipLuckyNum');
-  const slipLuckyCard = $('slipLuckyCard');
-  const redrawBtn = $('redrawBtn');
-  const saveCardBtn = $('saveCardBtn');
-
-  // 精美签卡预览弹窗
-  const posterModal = $('posterModal');
   const posterThemePills = $('posterThemePills');
-  const closePosterBtn = $('closePosterBtn');
+  const closeSlipBtn = $('closeSlipBtn');
   const posterPreviewImg = $('posterPreviewImg');
+  const redrawBtn = $('redrawBtn');
   const sharePosterBtn = $('sharePosterBtn');
 
   // 历史弹窗
@@ -330,30 +313,10 @@
     };
   }
 
-  // === 展示签文弹窗 ===
+  // === 直接展开为精美高清签卡 ===
   function renderSlipModal(result) {
     currentResult = result;
-    const { slip, almanac, luckyNum, card, displayMode } = result;
-
-    slipNo.textContent = `第 ${DATA.toChineseFormal(luckyNum)} 签`;
-    slipTitle.textContent = slip.title;
-    slipBadge.textContent = slip.level;
-    slipBadge.className = 'slip-badge ' + (slip.tier === 'top' ? 'top' : slip.tier === 'bait' ? 'bait' : '');
-    slipPoem.innerHTML = slip.poem.map((line) => `<div>${line}</div>`).join('');
-    slipExplain.textContent = slip.explain;
-    almanacBasis.textContent = `黄历依据 · ${almanac.basisLabel}`;
-    slipYi.textContent = almanac.yi;
-    slipJi.textContent = almanac.ji;
-
-    slipLuckyNum.textContent = String(luckyNum);
-    if (card) {
-      slipLuckyCard.textContent = card.label;
-      slipLuckyCard.className = 'lucky-val' + (card.color === 'red' ? ' red' : '');
-    }
-
-    luckyNumChip.classList.toggle('hidden', displayMode === 'card');
-    luckyCardChip.classList.toggle('hidden', displayMode === 'num');
-
+    updatePosterPreview();
     pushHistory(result);
     slipModal.classList.add('open');
     AUDIO.playChime();
@@ -1274,12 +1237,6 @@
     currentPosterBlob = dataUrlToBlob(currentPosterDataUrl);
   }
 
-  function openPosterModal() {
-    if (!currentResult) return;
-    updatePosterPreview();
-    posterModal.classList.add('open');
-  }
-
   async function shareOrDownloadPoster() {
     if (!currentResult || !currentPosterDataUrl) return;
     const filename = `一签_${currentResult.slip.title}_${currentResult.luckyNum}.png`;
@@ -1409,8 +1366,6 @@
       setTimeout(startAnimatedShake, 220);
     });
 
-    saveCardBtn.addEventListener('click', openPosterModal);
-
     posterThemePills.addEventListener('click', (e) => {
       const btn = e.target.closest('.theme-pill');
       if (!btn) return;
@@ -1421,10 +1376,7 @@
       updatePosterPreview();
     });
 
-    closePosterBtn.addEventListener('click', () => posterModal.classList.remove('open'));
-    posterModal.addEventListener('click', (e) => {
-      if (e.target === posterModal) posterModal.classList.remove('open');
-    });
+    closeSlipBtn.addEventListener('click', () => slipModal.classList.remove('open'));
     sharePosterBtn.addEventListener('click', shareOrDownloadPoster);
 
     slipModal.addEventListener('click', (e) => {

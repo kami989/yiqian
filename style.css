@@ -704,13 +704,19 @@ body::before {
 .poster-img {
   width: auto;
   max-width: 100%;
-  max-height: 62dvh;
+  max-height: 67dvh;
   border-radius: 12px;
   box-shadow: 0 18px 38px rgba(0, 0, 0, 0.48);
   display: block;
   -webkit-touch-callout: default;
   user-select: auto;
   -webkit-user-select: auto;
+  transform: translateY(14px) scale(0.97);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-overlay.open .poster-img {
+  transform: translateY(0) scale(1);
 }
 
 .poster-tip {
@@ -721,8 +727,27 @@ body::before {
   letter-spacing: 0.05em;
 }
 
-.poster-actions {
+.poster-actions-grid {
   width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.btn-outline-dark {
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(215, 186, 125, 0.32);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f0e6d8;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.btn-outline-dark:active {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 /* === 历史签簿弹窗 === */
