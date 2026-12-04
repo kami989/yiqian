@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F5EFE6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="一签" />
+  <title>一签 · 每日灵签</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <button id="sealBtn" class="seal-btn" aria-label="一签印章">
+          签
+          <span id="sealDot" class="seal-dot"></span>
+        </button>
+        <div class="brand-text">
+          <h1>一签</h1>
+          <div id="dateLine" class="date-line">今日宜静心问事</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="muteBtn" class="icon-pill" type="button" title="开关音效">🔊 声</button>
+        <button id="historyBtn" class="icon-pill" type="button" title="今日签簿">签簿</button>
+      </div>
+    </header>
+
+    <!-- 中央签筒舞台 -->
+    <main class="stage">
+      <div class="zen-quote">
+        <p id="stagePrompt">默念心中所问，轻摇竹筒</p>
+      </div>
+
+      <div id="cylinderStage" class="cylinder-stage" role="button" tabindex="0" aria-label="摇动签筒">
+        <div class="halo-circle"></div>
+
+        <!-- 弹出竹签 -->
+        <div id="flyingStick" class="flying-stick">
+          <span id="flyingStickText">上签</span>
+        </div>
+
+        <!-- 精致竹木签筒 SVG -->
+        <div class="cylinder-wrap">
+          <svg class="cylinder-svg" viewBox="0 0 200 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="tubeGrad" x1="25" y1="100" x2="175" y2="100" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#5B3B1E"/>
+                <stop offset="22%" stop-color="#8B5E34"/>
+                <stop offset="52%" stop-color="#B17F4A"/>
+                <stop offset="82%" stop-color="#7E522B"/>
+                <stop offset="100%" stop-color="#4A2E16"/>
+              </linearGradient>
+              <linearGradient id="rimGrad" x1="34" y1="88" x2="166" y2="88" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#472B14"/>
+                <stop offset="50%" stop-color="#2D1B0C"/>
+                <stop offset="100%" stop-color="#5A391E"/>
+              </linearGradient>
+              <linearGradient id="stickGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#E7C992"/>
+                <stop offset="50%" stop-color="#F7E4BD"/>
+                <stop offset="100%" stop-color="#C69B5A"/>
+              </linearGradient>
+              <linearGradient id="goldBand" x1="30" y1="0" x2="170" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#9A7638"/>
+                <stop offset="45%" stop-color="#E8CE90"/>
+                <stop offset="100%" stop-color="#8C692F"/>
+              </linearGradient>
+            </defs>
+
+            <!-- 筒口背面暗部 -->
+            <ellipse cx="100" cy="94" rx="60" ry="16" fill="url(#rimGrad)"/>
+
+            <!-- 一束独立可抖动的竹签 -->
+            <g id="sticksGroup">
+              <g class="stick-item" transform="rotate(-11 72 95)">
+                <rect x="64" y="24" width="11" height="82" rx="3" fill="url(#stickGrad)" stroke="#7E5629" stroke-width="0.8"/>
+                <rect x="64" y="24" width="11" height="10" rx="2" fill="#B9362C"/>
+              </g>
+              <g class="stick-item" transform="rotate(-6 84 95)">
+                <rect x="78" y="14" width="11" height="92" rx="3" fill="url(#stickGrad)" stroke="#7E5629" stroke-width="0.8"/>
+                <rect x="78" y="14" width="11" height="10" rx="2" fill="#B9362C"/>
+              </g>
+              <g class="stick-item" transform="rotate(-2 95 95)">
+                <rect x="91" y="18" width="11" height="88" rx="3" fill="url(#stickGrad)" stroke="#7E5629" stroke-width="0.8"/>
+                <rect x="91" y="18" width="11" height="10" rx="2" fill="#B9362C"/>
+              </g>
+              <g class="stick-item" transform="rotate(3 106 95)">
+                <rect x="103" y="12" width="11" height="94" rx="3" fill="url(#stickGrad)" stroke="#7E5629" stroke-width="0.8"/>
+                <rect x="103" y="12" width="11" height="10" rx="2" fill="#B9362C"/>
+              </g>
+              <g class="stick-item" transform="rotate(7 118 95)">
+                <rect x="115" y="20" width="11" height="86" rx="3" fill="url(#stickGrad)" stroke="#7E5629" stroke-width="0.8"/>
+                <rect x="115" y="20" width="11" height="10" rx="2" fill="#B9362C"/>
+              </g>
+              <g class="stick-item" transform="rotate(12 128 95)">
+                <rect x="126" y="28" width="11" height="78" rx="3" fill="url(#stickGrad)" stroke="#7E5629" stroke-width="0.8"/>
+                <rect x="126" y="28" width="11" height="10" rx="2" fill="#B9362C"/>
+              </g>
+            </g>
+
+            <!-- 签筒主体 -->
+            <path d="M40 94 L48 242 C49 257 72 266 100 266 C128 266 151 257 152 242 L160 94 C158 106 132 112 100 112 C68 112 42 106 40 94 Z" fill="url(#tubeGrad)"/>
+
+            <!-- 筒口外沿高光 -->
+            <path d="M40 94 C42 106 68 112 100 112 C132 112 158 106 160 94" stroke="#D8B37B" stroke-width="2.2" fill="none" opacity="0.8"/>
+
+            <!-- 鎏金腰箍（上下两条） -->
+            <path d="M43 128 C58 136 142 136 157 128 L156.5 135 C141 143 59 143 43.5 135 Z" fill="url(#goldBand)"/>
+            <path d="M47 224 C62 232 138 232 153 224 L152.5 231 C137 239 63 239 47.5 231 Z" fill="url(#goldBand)"/>
+
+            <!-- 筒身朱砂“签”字牌匾 -->
+            <rect x="76" y="150" width="48" height="62" rx="10" fill="#B43229" stroke="#E5C88B" stroke-width="1.6"/>
+            <rect x="80" y="154" width="40" height="54" rx="7" fill="none" stroke="rgba(248,242,232,0.4)" stroke-width="1"/>
+            <text x="100" y="187" text-anchor="middle" fill="#FAF4E8" font-size="25" font-weight="700" font-family="'Songti SC','Noto Serif SC',serif">靈</text>
+            <text x="100" y="203" text-anchor="middle" fill="#F2D7A4" font-size="10" letter-spacing="2" font-family="'Songti SC','Noto Serif SC',serif">一 簽</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="shake-meter-wrap" aria-hidden="true">
+        <div id="shakeMeterFill" class="shake-meter-fill"></div>
+      </div>
+
+      <div class="action-area">
+        <button id="shakeBtn" class="primary-btn" type="button">摇一摇求签</button>
+        <button id="enableMotionBtn" class="motion-perm-btn hidden" type="button">轻触开启手机「摇一摇」感应</button>
+        <div id="hintText" class="hint-text">摇晃手机或长按签筒，不满意可随时重摇</div>
+      </div>
+    </main>
+
+    <!-- 底部落款（连续轻点5次也可打开暗门） -->
+    <footer class="footer-bar">
+      <span id="footerMotto" class="footer-motto">心诚则灵 · 逢吉问事</span>
+    </footer>
+  </div>
+
+  <!-- 右下角极隐形单点触发区（供自由重摇时暗中点亮“下一摇必中”） -->
+  <button id="stealthCorner" class="stealth-corner" type="button" aria-hidden="true" tabindex="-1"></button>
+
+  <!-- 签文展开弹窗 -->
+  <div id="slipModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="slip-card">
+      <div class="slip-inner-frame">
+        <div class="slip-header">
+          <div>
+            <div id="slipNo" class="slip-no">第 拾肆 签</div>
+            <h2 id="slipTitle" class="slip-title">云开见月</h2>
+          </div>
+          <div id="slipBadge" class="slip-badge top">上上签</div>
+        </div>
+
+        <div id="slipPoem" class="slip-poem"></div>
+        <p id="slipExplain" class="slip-explain"></p>
+
+        <div class="yiji-grid">
+          <div class="yiji-box"><span class="yiji-tag yi">宜</span><span id="slipYi"></span></div>
+          <div class="yiji-box"><span class="yiji-tag ji">忌</span><span id="slipJi"></span></div>
+        </div>
+
+        <div id="luckyBar" class="lucky-bar">
+          <div id="luckyNumChip" class="lucky-chip">
+            <span class="lucky-label">今日吉数</span>
+            <span id="slipLuckyNum" class="lucky-val">14</span>
+          </div>
+          <div id="luckyCardChip" class="lucky-chip">
+            <span class="lucky-label">守护牌</span>
+            <span id="slipLuckyCard" class="lucky-val red">♥ 7</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="slip-actions">
+        <button id="redrawBtn" class="btn-outline" type="button">不满意，重摇</button>
+        <button id="saveCardBtn" class="btn-solid" type="button">保存签文图</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 历史签簿弹窗 -->
+  <div id="historyModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <h2>今日签簿</h2>
+        <button id="closeHistoryBtn" class="close-x" type="button">×</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </div>
+  </div>
+
+  <!-- 魔术师隐蔽控制台 -->
+  <div id="magicModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="magic-panel">
+      <div class="sheet-head" style="margin-bottom:4px;">
+        <h2>✦ 暗门控制台</h2>
+        <button id="closeMagicBtn" class="close-x" style="color:#d6cdc3;border-color:rgba(255,255,255,0.18);" type="button">×</button>
+      </div>
+      <div class="magic-sub">长按左上角朱砂印章 1.2s 或连点底部落款 5 下唤出</div>
+
+      <!-- 1. 运行模式 -->
+      <div class="magic-section">
+        <div class="magic-section-title">
+          <span>运行模式</span>
+          <span id="magicStatusTag" style="color:#8cd790;">公平日常</span>
+        </div>
+        <div class="seg-group" id="modeSeg">
+          <button type="button" class="seg-btn active" data-mode="fair">公平日常</button>
+          <button type="button" class="seg-btn" data-mode="nth">第 N 摇必中</button>
+          <button type="button" class="seg-btn" data-mode="stealth">暗角遥控</button>
+        </div>
+
+        <div id="nthConfigRow" class="field-row hidden">
+          <label for="hitOnNth">第几摇命中（前几摇自动出诱饵签）</label>
+          <input id="hitOnNth" class="dark-input" type="number" min="1" max="10" value="2" />
+        </div>
+        <div id="stealthTipRow" class="hidden" style="margin-top:8px;font-size:12px;color:#b8ad9f;line-height:1.5;">
+          观众可自由摇任意多次（全真随机）。你只需暗中轻点屏幕<b>右下角透明区</b>，左上印章右下角亮起微弱金点，<b>下一摇必中</b>！
+        </div>
+      </div>
+
+      <!-- 2. 莫妮卡 / 叠牌实时联动（核心！） -->
+      <div class="magic-section">
+        <div class="magic-section-title">
+          <span>叠牌 ACAAN 联动</span>
+          <button id="toggleStackTableBtn" type="button" style="background:none;border:none;color:#d7ba7d;font-size:11.5px;cursor:pointer;">展开 52 张速查 ▾</button>
+        </div>
+
+        <div class="field-row" style="margin-top:0;">
+          <label for="stackSelect">叠牌体系</label>
+          <select id="stackSelect" class="dark-select">
+            <option value="mnemonica">莫妮卡牌序 (Mnemonica)</option>
+            <option value="aronson">Aronson 叠牌</option>
+            <option value="sistebbins">Si Stebbins (+3)</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <label for="refModeSelect">切牌校准（可选）</label>
+          <div class="card-picker-inline">
+            <select id="refModeSelect" class="dark-select" style="min-width:70px;padding:6px;">
+              <option value="bottom">底牌</option>
+              <option value="top">顶牌</option>
+            </select>
+            <select id="refSuit" class="dark-select" style="min-width:56px;padding:6px;">
+              <option value="">原序</option>
+              <option value="S">♠</option>
+              <option value="H">♥</option>
+              <option value="C">♣</option>
+              <option value="D">♦</option>
+            </select>
+            <select id="refRank" class="dark-select" style="min-width:56px;padding:6px;"></select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label>观众的牌 → 自动算吉数</label>
+          <div class="card-picker-inline">
+            <select id="stackCardSuit" class="dark-select" style="min-width:58px;padding:6px;">
+              <option value="S">♠</option>
+              <option value="H">♥</option>
+              <option value="C">♣</option>
+              <option value="D">♦</option>
+            </select>
+            <select id="stackCardRank" class="dark-select" style="min-width:58px;padding:6px;"></select>
+            <button id="applyStackBtn" type="button" class="seg-btn active" style="padding:6px 9px;">锁定</button>
+          </div>
+        </div>
+
+        <div id="stackResultBox" class="stack-result-box"></div>
+        <div id="stackMiniGrid" class="stack-mini-grid hidden"></div>
+      </div>
+
+      <!-- 3. 目标吉数与守护牌（也可直接手动填） -->
+      <div class="magic-section">
+        <div class="magic-section-title"><span>目标结果与签面显示</span></div>
+
+        <div class="field-row" style="margin-top:0;">
+          <label for="targetNumber">锁定今日吉数 (1-52)</label>
+          <input id="targetNumber" class="dark-input" type="number" min="1" max="52" placeholder="随机" />
+        </div>
+
+        <div class="field-row">
+          <label>锁定守护牌</label>
+          <div class="card-picker-inline">
+            <select id="targetSuit" class="dark-select" style="min-width:66px;padding:6px;">
+              <option value="">随机</option>
+              <option value="S">♠ 黑桃</option>
+              <option value="H">♥ 红心</option>
+              <option value="C">♣ 梅花</option>
+              <option value="D">♦ 方块</option>
+            </select>
+            <select id="targetRank" class="dark-select" style="min-width:60px;padding:6px;"></select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label for="displayMode">签底展示项</label>
+          <select id="displayMode" class="dark-select">
+            <option value="both">吉数 + 守护牌</option>
+            <option value="num">仅显示吉数 (纯 ACAAN)</option>
+            <option value="card">仅显示守护牌 (强迫/预言)</option>
+          </select>
+        </div>
+
+        <label class="toggle-row">
+          <span>命中后自动复位回「公平日常模式」</span>
+          <input id="autoResetChk" type="checkbox" checked />
+        </label>
+      </div>
+
+      <!-- 4. 观众手机加密直链 -->
+      <div class="magic-section">
+        <div class="magic-section-title"><span>观众自己手机求签（暗码直链）</span></div>
+        <div style="font-size:12px;color:#b8ad9f;line-height:1.5;margin-bottom:8px;">
+          把当前目标加密成链接发给观众，对方打开后网址自动抹除参数，摇完命中后自动回归日常公平版。
+        </div>
+        <button id="copyMagicUrlBtn" type="button" class="magic-btn ghost" style="width:100%;">复制观众专属求签链接</button>
+      </div>
+
+      <div class="magic-footer-btns">
+        <button id="resetFairBtn" type="button" class="magic-btn danger">一键还原公平模式</button>
+        <button id="saveMagicBtn" type="button" class="magic-btn primary">保存并收起暗门</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="./fortunes.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

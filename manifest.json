@@ -1,0 +1,18 @@
+{
+  "name": "一签 · 每日灵签",
+  "short_name": "一签",
+  "description": "心诚则灵，每日一签。轻摇竹筒，问今日运势与吉数。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5EFE6",
+  "theme_color": "#F5EFE6",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
