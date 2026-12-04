@@ -181,7 +181,27 @@
 
       <div class="slip-actions">
         <button id="redrawBtn" class="btn-outline" type="button">不满意，重摇</button>
-        <button id="saveCardBtn" class="btn-solid" type="button">保存签文图</button>
+        <button id="saveCardBtn" class="btn-solid" type="button">生成精美签卡</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 精美签卡预览与保存弹窗 -->
+  <div id="posterModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="poster-sheet">
+      <div class="poster-head">
+        <div class="theme-pills" id="posterThemePills">
+          <button type="button" class="theme-pill active" data-theme="paper">洒金宣纸</button>
+          <button type="button" class="theme-pill" data-theme="ink">玄墨鎏金</button>
+        </div>
+        <button id="closePosterBtn" class="close-x" type="button">×</button>
+      </div>
+      <div class="poster-frame">
+        <img id="posterPreviewImg" class="poster-img" alt="一签纪念签卡" />
+      </div>
+      <div class="poster-tip">长按上方签卡可保存相册或转发好友</div>
+      <div class="poster-actions">
+        <button id="sharePosterBtn" class="btn-solid" style="width:100%;" type="button">保存 / 分享给好友</button>
       </div>
     </div>
   </div>

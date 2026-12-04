@@ -42,6 +42,13 @@
   const redrawBtn = $('redrawBtn');
   const saveCardBtn = $('saveCardBtn');
 
+  // 精美签卡预览弹窗
+  const posterModal = $('posterModal');
+  const posterThemePills = $('posterThemePills');
+  const closePosterBtn = $('closePosterBtn');
+  const posterPreviewImg = $('posterPreviewImg');
+  const sharePosterBtn = $('sharePosterBtn');
+
   // 历史弹窗
   const historyModal = $('historyModal');
   const closeHistoryBtn = $('closeHistoryBtn');
@@ -91,6 +98,9 @@
   let lastSlipTitle = '';
   let lastLuckyNum = null;
   let currentResult = null;
+  let currentPosterTheme = 'paper';
+  let currentPosterDataUrl = '';
+  let currentPosterBlob = null;
   let isDrawing = false;
   let shakeEnergy = 0;
   let lastShakeSample = null;
@@ -792,148 +802,515 @@
     });
   }
 
-  // === 生成高清宣纸签文纪念图 (Canvas) ===
-  function exportSlipImage() {
-    if (!currentResult) return;
-    const { slip, almanac, luckyNum, card, displayMode } = currentResult;
+  // === 藏品级高清竖版签卡渲染引擎 (1080x1620，双主题：洒金宣纸 / 玄墨鎏金) ===
+  function renderPosterCanvas(result, theme) {
+    const { slip, almanac, luckyNum, card, displayMode } = result;
+    const isDark = theme === 'ink';
 
     const canvas = document.createElement('canvas');
-    const W = 750;
-    const H = 1080;
+    const W = 1080;
+    const H = 1620;
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
 
-    // 1. 宣纸底色
-    const grad = ctx.createLinearGradient(0, 0, W, H);
-    grad.addColorStop(0, '#FAF5EC');
-    grad.addColorStop(1, '#EFE5D5');
-    ctx.fillStyle = grad;
+    const C = isDark
+      ? {
+          bgTop: '#191512',
+          bgMid: '#13100E',
+          bgBot: '#0D0B0A',
+          glowA: 'rgba(214, 178, 108, 0.10)',
+          glowB: 'rgba(185, 54, 44, 0.08)',
+          frameOuter: 'rgba(218, 185, 118, 0.56)',
+          frameInner: 'rgba(218, 185, 118, 0.24)',
+          corner: 'rgba(229, 198, 134, 0.88)',
+          moonFill: 'rgba(218, 185, 118, 0.055)',
+          moonStroke: 'rgba(218, 185, 118, 0.16)',
+          bamboo: 'rgba(218, 185, 118, 0.09)',
+          inkMain: '#F5ECDD',
+          inkSoft: '#C6BAA9',
+          inkMuted: '#8E8274',
+          gold: '#D9B671',
+          red: '#CE453A',
+          poemBg: 'rgba(255, 248, 232, 0.045)',
+          poemBorder: 'rgba(218, 185, 118, 0.22)',
+          almanacBg: 'rgba(255, 248, 232, 0.04)',
+          almanacBorder: 'rgba(218, 185, 118, 0.18)',
+          yiTag: '#4B8E67',
+          jiTag: '#B8544A',
+          tokenBgTop: '#211C18',
+          tokenBgBot: '#171310',
+          tokenBorder: 'rgba(218, 185, 118, 0.36)',
+          miniCardBg: '#FAF5EB',
+          miniCardBorder: '#D5B87B',
+          miniBlack: '#1E1916',
+          miniRed: '#B9362C',
+          fleckA: 'rgba(224, 193, 128, 0.16)',
+          fleckB: 'rgba(255, 245, 224, 0.045)'
+        }
+      : {
+          bgTop: '#FCF8F0',
+          bgMid: '#F6EFE2',
+          bgBot: '#ECE1CE',
+          glowA: 'rgba(206, 169, 102, 0.14)',
+          glowB: 'rgba(185, 54, 44, 0.06)',
+          frameOuter: 'rgba(176, 136, 68, 0.56)',
+          frameInner: 'rgba(176, 136, 68, 0.24)',
+          corner: 'rgba(166, 124, 56, 0.85)',
+          moonFill: 'rgba(255, 253, 247, 0.72)',
+          moonStroke: 'rgba(184, 145, 73, 0.22)',
+          bamboo: 'rgba(107, 84, 58, 0.075)',
+          inkMain: '#221C18',
+          inkSoft: '#52473E',
+          inkMuted: '#8D7F71',
+          gold: '#A8803B',
+          red: '#B8342A',
+          poemBg: 'rgba(255, 252, 245, 0.76)',
+          poemBorder: 'rgba(184, 145, 73, 0.30)',
+          almanacBg: 'rgba(237, 226, 206, 0.48)',
+          almanacBorder: 'rgba(166, 128, 66, 0.22)',
+          yiTag: '#3E7A57',
+          jiTag: '#A2483F',
+          tokenBgTop: '#FBF6EC',
+          tokenBgBot: '#EFE3CE',
+          tokenBorder: 'rgba(184, 145, 73, 0.46)',
+          miniCardBg: '#FFFDF8',
+          miniCardBorder: '#C7A464',
+          miniBlack: '#221C18',
+          miniRed: '#B8342A',
+          fleckA: 'rgba(196, 156, 82, 0.22)',
+          fleckB: 'rgba(116, 88, 56, 0.045)'
+        };
+
+    // 1. 宣纸 / 玄墨渐变底色
+    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+    bgGrad.addColorStop(0, C.bgTop);
+    bgGrad.addColorStop(0.55, C.bgMid);
+    bgGrad.addColorStop(1, C.bgBot);
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // 2. 双层烫金内框
-    ctx.strokeStyle = 'rgba(184, 145, 73, 0.55)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(36, 36, W - 72, H - 72);
-    ctx.strokeStyle = 'rgba(184, 145, 73, 0.28)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(50, 50, W - 100, H - 100);
+    // 柔和晕染光晕
+    const radA = ctx.createRadialGradient(W * 0.22, H * 0.16, 20, W * 0.22, H * 0.16, 520);
+    radA.addColorStop(0, C.glowA);
+    radA.addColorStop(1, 'transparent');
+    ctx.fillStyle = radA;
+    ctx.fillRect(0, 0, W, H);
 
-    // 3. 顶部落款与签号
-    ctx.fillStyle = '#938577';
-    ctx.font = '26px "Songti SC", "Noto Serif SC", serif';
-    ctx.fillText(`一签 · 第 ${DATA.toChineseFormal(luckyNum)} 签`, 88, 126);
+    const radB = ctx.createRadialGradient(W * 0.82, H * 0.82, 20, W * 0.82, H * 0.82, 480);
+    radB.addColorStop(0, C.glowB);
+    radB.addColorStop(1, 'transparent');
+    ctx.fillStyle = radB;
+    ctx.fillRect(0, 0, W, H);
 
-    // 标题
-    ctx.fillStyle = '#231D19';
-    ctx.font = 'bold 58px "Songti SC", "Noto Serif SC", serif';
-    ctx.fillText(slip.title, 88, 206);
-
-    // 朱砂签等印章
-    const badgeColor = slip.tier === 'bait' ? '#6D6157' : '#B9362C';
-    ctx.fillStyle = badgeColor;
-    roundRect(ctx, W - 224, 102, 136, 58, 12);
-    ctx.fill();
-    ctx.fillStyle = '#FAF5EC';
-    ctx.font = 'bold 30px "Songti SC", "Noto Serif SC", serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(slip.level, W - 156, 141);
-    ctx.textAlign = 'left';
-
-    // 分割线
-    ctx.strokeStyle = 'rgba(111, 76, 43, 0.2)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(88, 246);
-    ctx.lineTo(W - 88, 246);
-    ctx.stroke();
-
-    // 4. 签诗框
-    ctx.fillStyle = 'rgba(232, 222, 204, 0.55)';
-    roundRect(ctx, 88, 282, W - 176, 268, 18);
-    ctx.fill();
-
-    ctx.fillStyle = '#231D19';
-    ctx.font = '34px "Songti SC", "Noto Serif SC", serif';
-    ctx.textAlign = 'center';
-    slip.poem.forEach((line, i) => {
-      ctx.fillText(line, W / 2, 348 + i * 56);
-    });
-    ctx.textAlign = 'left';
-
-    // 5. 白话解签（自动换行）
-    ctx.fillStyle = '#5C5147';
-    ctx.font = '27px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-    wrapText(ctx, slip.explain, 92, 608, W - 184, 44);
-
-    // 6. 今日黄历依据与宜忌
-    ctx.fillStyle = '#938577';
-    ctx.font = '20px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillText(`黄历 · ${almanac.basisLabel}`, 92, 718);
-
-    ctx.fillStyle = '#3F7A58';
-    ctx.font = 'bold 24px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillText('宜', 92, 766);
-    ctx.fillStyle = '#4A4038';
-    ctx.font = '24px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillText(almanac.yi, 134, 766);
-
-    ctx.fillStyle = '#9B4B43';
-    ctx.font = 'bold 24px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillText('忌', 92, 812);
-    ctx.fillStyle = '#4A4038';
-    ctx.font = '24px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillText(almanac.ji, 134, 812);
-
-    // 7. 底部吉数 & 守护牌卡片
-    ctx.fillStyle = '#F6ECDC';
-    ctx.strokeStyle = 'rgba(184, 145, 73, 0.45)';
-    ctx.lineWidth = 2;
-    roundRect(ctx, 88, 862, W - 176, 112, 16);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.textAlign = 'center';
-    if (displayMode === 'both') {
-      ctx.fillStyle = '#8F8173';
-      ctx.font = '22px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText('今日吉数', W * 0.32, 904);
-      ctx.fillText('守护牌', W * 0.68, 904);
-
-      ctx.fillStyle = '#231D19';
-      ctx.font = 'bold 42px "Songti SC", serif';
-      ctx.fillText(String(luckyNum), W * 0.32, 954);
-
-      ctx.fillStyle = card && card.color === 'red' ? '#B9362C' : '#231D19';
-      ctx.fillText(card ? card.label : '', W * 0.68, 954);
-    } else if (displayMode === 'num') {
-      ctx.fillStyle = '#8F8173';
-      ctx.font = '22px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText('今日吉数', W / 2, 904);
-      ctx.fillStyle = '#231D19';
-      ctx.font = 'bold 44px "Songti SC", serif';
-      ctx.fillText(String(luckyNum), W / 2, 954);
-    } else {
-      ctx.fillStyle = '#8F8173';
-      ctx.font = '22px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText('今日守护牌', W / 2, 904);
-      ctx.fillStyle = card && card.color === 'red' ? '#B9362C' : '#231D19';
-      ctx.font = 'bold 44px "Songti SC", serif';
-      ctx.fillText(card ? card.label : '', W / 2, 954);
+    // 2. 确定性伪随机撒金宣纸纤维与金箔星点（保证两套风格都具手工纸质感）
+    let seed = luckyNum * 997 + (isDark ? 313 : 107);
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let i = 0; i < 240; i++) {
+      const fx = rand() * W;
+      const fy = rand() * H;
+      const len = 4 + rand() * 14;
+      const ang = rand() * Math.PI * 2;
+      ctx.strokeStyle = C.fleckB;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(fx, fy);
+      ctx.lineTo(fx + Math.cos(ang) * len, fy + Math.sin(ang) * len);
+      ctx.stroke();
+    }
+    // 撒金碎箔
+    for (let i = 0; i < 65; i++) {
+      const gx = 64 + rand() * (W - 128);
+      const gy = 64 + rand() * (H - 128);
+      const sz = 1.6 + rand() * 4.2;
+      ctx.save();
+      ctx.translate(gx, gy);
+      ctx.rotate(rand() * Math.PI);
+      ctx.fillStyle = C.fleckA;
+      ctx.fillRect(-sz / 2, -sz / 2, sz, sz * (0.6 + rand() * 0.7));
+      ctx.restore();
     }
 
-    // 底部日期
-    const d = new Date();
-    ctx.fillStyle = '#A19385';
-    ctx.font = '20px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillText(`一签 · ${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`, W / 2, 1020);
+    // 3. 水墨圆月与右上角写意竹叶剪影
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(W / 2, 540, 260, 0, Math.PI * 2);
+    ctx.fillStyle = C.moonFill;
+    ctx.fill();
+    ctx.strokeStyle = C.moonStroke;
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
-    const dataUrl = canvas.toDataURL('image/png');
+    // 写意竹枝与竹叶（右上隅）
+    ctx.strokeStyle = C.bamboo;
+    ctx.fillStyle = C.bamboo;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(W - 68, 92);
+    ctx.quadraticCurveTo(W - 180, 230, W - 265, 385);
+    ctx.stroke();
+
+    const drawLeaf = (lx, ly, rot, len, wid) => {
+      ctx.save();
+      ctx.translate(lx, ly);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(len * 0.45, -wid, len, 0);
+      ctx.quadraticCurveTo(len * 0.45, wid, 0, 0);
+      ctx.fill();
+      ctx.restore();
+    };
+    drawLeaf(W - 140, 178, 2.35, 115, 15);
+    drawLeaf(W - 142, 182, 2.82, 95, 12);
+    drawLeaf(W - 196, 260, 2.15, 125, 16);
+    drawLeaf(W - 200, 265, 2.65, 102, 13);
+    drawLeaf(W - 242, 340, 2.48, 86, 11);
+    ctx.restore();
+
+    // 4. 宋式双金线边框与四角云纹折角
+    ctx.strokeStyle = C.frameOuter;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(46, 46, W - 92, H - 92);
+    ctx.strokeStyle = C.frameInner;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(64, 64, W - 128, H - 128);
+
+    const drawCorner = (cx, cy, sx, sy) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(sx, sy);
+      ctx.strokeStyle = C.corner;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(0, 34);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(34, 0);
+      ctx.moveTo(10, 26);
+      ctx.lineTo(10, 10);
+      ctx.lineTo(26, 10);
+      ctx.stroke();
+      ctx.restore();
+    };
+    drawCorner(56, 56, 1, 1);
+    drawCorner(W - 56, 56, -1, 1);
+    drawCorner(56, H - 56, 1, -1);
+    drawCorner(W - 56, H - 56, -1, -1);
+
+    // 5. 顶部策展抬头：左为岁次干支，右为朱砂签等方印
+    ctx.fillStyle = C.gold;
+    ctx.font = '600 28px "Songti SC", "Noto Serif SC", "STSong", serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('一 签  ·  每 日 灵 签', 110, 142);
+
+    ctx.fillStyle = C.inkMuted;
+    ctx.font = '24px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText(`岁次 ${almanac.ganZhiFull}`, 110, 184);
+
+    // 签等朱砂方印（吉用朱砂红、平用古铜金、凶用沉稳玄灰）
+    const isXiong = slip.level === '小凶' || slip.level === '下下签';
+    const isPing = slip.level === '中平';
+    const sealColor = isXiong ? '#5F564F' : isPing ? '#9A7844' : C.red;
+    const sealX = W - 266;
+    const sealY = 104;
+    const sealW = 156;
+    const sealH = 74;
+
+    ctx.fillStyle = sealColor;
+    roundRect(ctx, sealX, sealY, sealW, sealH, 12);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(252, 246, 236, 0.42)';
+    ctx.lineWidth = 2;
+    roundRect(ctx, sealX + 7, sealY + 7, sealW - 14, sealH - 14, 7);
+    ctx.stroke();
+
+    ctx.fillStyle = '#FCF7EE';
+    ctx.font = 'bold 34px "Songti SC", "Noto Serif SC", "STSong", serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(slip.level, sealX + sealW / 2, sealY + 50);
+
+    // 细金分隔线
+    ctx.strokeStyle = C.frameInner;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(110, 224);
+    ctx.lineTo(W - 110, 224);
+    ctx.stroke();
+
+    // 6. 签号与大气宋体签题
+    ctx.textAlign = 'center';
+    ctx.fillStyle = C.gold;
+    ctx.font = '28px "Songti SC", "Noto Serif SC", serif';
+    ctx.fillText(`—  第 ${DATA.toChineseFormal(luckyNum)} 签  —`, W / 2, 294);
+
+    ctx.fillStyle = C.inkMain;
+    ctx.font = 'bold 84px "Songti SC", "Noto Serif SC", "STSong", serif';
+    const spacedTitle = slip.title.split('').join(' ');
+    ctx.fillText(spacedTitle, W / 2, 398);
+
+    // 标题下菱形金饰线
+    ctx.strokeStyle = C.frameOuter;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 170, 434);
+    ctx.lineTo(W / 2 - 18, 434);
+    ctx.moveTo(W / 2 + 18, 434);
+    ctx.lineTo(W / 2 + 170, 434);
+    ctx.stroke();
+    ctx.fillStyle = C.gold;
+    ctx.save();
+    ctx.translate(W / 2, 434);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillRect(-5, -5, 10, 10);
+    ctx.restore();
+
+    // 7. 中央雅致签诗匾额
+    const poemX = 118;
+    const poemY = 478;
+    const poemW = W - 236;
+    const poemH = 342;
+    ctx.fillStyle = C.poemBg;
+    ctx.strokeStyle = C.poemBorder;
+    ctx.lineWidth = 2;
+    roundRect(ctx, poemX, poemY, poemW, poemH, 20);
+    ctx.fill();
+    ctx.stroke();
+
+    // 诗框内左右极细竖装饰线
+    ctx.strokeStyle = C.frameInner;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(poemX + 26, poemY + 34);
+    ctx.lineTo(poemX + 26, poemY + poemH - 34);
+    ctx.moveTo(poemX + poemW - 26, poemY + 34);
+    ctx.lineTo(poemX + poemW - 26, poemY + poemH - 34);
+    ctx.stroke();
+
+    ctx.fillStyle = C.inkMain;
+    ctx.font = '44px "Songti SC", "Noto Serif SC", "STSong", serif';
+    ctx.textAlign = 'center';
+    slip.poem.forEach((line, idx) => {
+      ctx.fillText(line, W / 2, poemY + 86 + idx * 66);
+    });
+
+    // 8. 现代散文风白话解签
+    ctx.textAlign = 'left';
+    ctx.fillStyle = C.inkSoft;
+    ctx.font = '32px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    wrapText(ctx, slip.explain, 124, 888, W - 248, 52);
+
+    // 9. 真实老黄历卡区（干支依据 + 宜/忌）
+    const almX = 118;
+    const almY = 1030;
+    const almW = W - 236;
+    const almH = 188;
+    ctx.fillStyle = C.almanacBg;
+    ctx.strokeStyle = C.almanacBorder;
+    ctx.lineWidth = 1.6;
+    roundRect(ctx, almX, almY, almW, almH, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = C.inkMuted;
+    ctx.font = '23px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText(`老黄历依据 · ${almanac.basisLabel}`, W / 2, almY + 42);
+
+    // 宜
+    ctx.textAlign = 'left';
+    ctx.fillStyle = C.yiTag;
+    roundRect(ctx, almX + 34, almY + 66, 42, 40, 9);
+    ctx.fill();
+    ctx.fillStyle = '#FFF';
+    ctx.font = 'bold 24px -apple-system, "PingFang SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('宜', almX + 55, almY + 95);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = C.inkMain;
+    ctx.font = '27px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText(almanac.yi, almX + 94, almY + 96);
+
+    // 忌
+    ctx.fillStyle = C.jiTag;
+    roundRect(ctx, almX + 34, almY + 122, 42, 40, 9);
+    ctx.fill();
+    ctx.fillStyle = '#FFF';
+    ctx.font = 'bold 24px -apple-system, "PingFang SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('忌', almX + 55, almY + 151);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = C.inkMain;
+    ctx.font = '27px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText(almanac.ji, almX + 94, almY + 152);
+
+    // 10. 底部藏品级「今日吉数 + 微缩扑克守护牌」双印章卡槽
+    const tokY = 1254;
+    const tokH = 196;
+    const gap = 28;
+    const fullW = W - 236;
+
+    const drawTokenBox = (bx, bw) => {
+      const tg = ctx.createLinearGradient(bx, tokY, bx, tokY + tokH);
+      tg.addColorStop(0, C.tokenBgTop);
+      tg.addColorStop(1, C.tokenBgBot);
+      ctx.fillStyle = tg;
+      ctx.strokeStyle = C.tokenBorder;
+      ctx.lineWidth = 2;
+      roundRect(ctx, bx, tokY, bw, tokH, 20);
+      ctx.fill();
+      ctx.stroke();
+    };
+
+    const drawNumContent = (bx, bw) => {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = C.inkMuted;
+      ctx.font = '25px -apple-system, "PingFang SC", sans-serif';
+      ctx.fillText('今日吉数', bx + bw / 2, tokY + 54);
+
+      ctx.fillStyle = C.inkMain;
+      ctx.font = 'bold 82px "Songti SC", "Noto Serif SC", Georgia, serif';
+      ctx.fillText(String(luckyNum), bx + bw / 2, tokY + 148);
+    };
+
+    const drawCardContent = (bx, bw) => {
+      if (!card) return;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = C.inkMuted;
+      ctx.font = '25px -apple-system, "PingFang SC", sans-serif';
+      ctx.fillText('今日守护牌', bx + bw / 2, tokY + 46);
+
+      // 绘制微缩精致复古扑克牌徽章（整体视觉居中）
+      const cw = 80;
+      const ch = 110;
+      const cx = bx + bw / 2 - 122;
+      const cy = tokY + 64;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.22)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 5;
+      ctx.fillStyle = C.miniCardBg;
+      roundRect(ctx, cx, cy, cw, ch, 10);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = C.miniCardBorder;
+      ctx.lineWidth = 2;
+      roundRect(ctx, cx, cy, cw, ch, 10);
+      ctx.stroke();
+
+      const cardColor = card.color === 'red' ? C.miniRed : C.miniBlack;
+      ctx.fillStyle = cardColor;
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 21px Georgia, serif';
+      ctx.fillText(card.rank, cx + 9, cy + 27);
+      ctx.font = '19px Georgia, serif';
+      ctx.fillText(card.suit, cx + 10, cy + 47);
+
+      ctx.textAlign = 'center';
+      ctx.font = '38px Georgia, serif';
+      ctx.fillText(card.suit, cx + cw / 2 + 4, cy + 86);
+
+      // 徽章右侧大号牌名
+      ctx.textAlign = 'left';
+      ctx.fillStyle = card.color === 'red' ? C.red : C.inkMain;
+      ctx.font = 'bold 42px "Songti SC", "Noto Serif SC", Georgia, serif';
+      ctx.fillText(card.cnLabel, cx + cw + 20, tokY + 132);
+    };
+
+    if (displayMode === 'both') {
+      const halfW = (fullW - gap) / 2;
+      drawTokenBox(118, halfW);
+      drawNumContent(118, halfW);
+      drawTokenBox(118 + halfW + gap, halfW);
+      drawCardContent(118 + halfW + gap, halfW);
+    } else if (displayMode === 'num') {
+      drawTokenBox(118, fullW);
+      drawNumContent(118, fullW);
+    } else {
+      drawTokenBox(118, fullW);
+      drawCardContent(118, fullW);
+    }
+
+    // 11. 底部落款 + 微小朱砂闲章
+    const d = new Date();
+    const dateStr = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = C.inkMuted;
+    ctx.font = '24px "Songti SC", "Noto Serif SC", serif';
+    ctx.fillText(`一 签  ·  心 诚 则 灵  ·  ${dateStr}`, W / 2 - 22, 1522);
+
+    // 落款末尾一枚精致朱砂小圆印
+    ctx.fillStyle = C.red;
+    ctx.beginPath();
+    ctx.arc(W / 2 + 206, 1513, 19, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FCF7EE';
+    ctx.font = 'bold 20px "Songti SC", serif';
+    ctx.fillText('签', W / 2 + 206, 1520);
+
+    return canvas;
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const parts = dataUrl.split(',');
+    const mime = parts[0].match(/:(.*?);/)[1];
+    const bin = atob(parts[1]);
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return new Blob([u8], { type: mime });
+  }
+
+  function updatePosterPreview() {
+    if (!currentResult) return;
+    const canvas = renderPosterCanvas(currentResult, currentPosterTheme);
+    currentPosterDataUrl = canvas.toDataURL('image/png');
+    posterPreviewImg.src = currentPosterDataUrl;
+    currentPosterBlob = dataUrlToBlob(currentPosterDataUrl);
+  }
+
+  function openPosterModal() {
+    if (!currentResult) return;
+    updatePosterPreview();
+    posterModal.classList.add('open');
+  }
+
+  async function shareOrDownloadPoster() {
+    if (!currentResult || !currentPosterDataUrl) return;
+    const filename = `一签_${currentResult.slip.title}_${currentResult.luckyNum}.png`;
+    const blob = currentPosterBlob || dataUrlToBlob(currentPosterDataUrl);
+
+    // 1. 优先调用手机系统原生分享面板（iPhone/Android 可直接点「存储图像」或 AirDrop 给观众）
+    if (navigator.share) {
+      try {
+        const file = new File([blob], filename, { type: 'image/png' });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: `一签 · ${currentResult.slip.title}`
+          });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    // 2. 桌面与支持下载的浏览器使用 Blob URL 触发下载
+    const blobUrl = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = `一签_${slip.title}_${luckyNum}.png`;
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
     a.click();
-    showToast('已保存签文纪念图');
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+    showToast('若手机未弹出下载，直接长按上方签卡即可保存相册', 3200);
   }
 
   function roundRect(ctx, x, y, w, h, r) {
@@ -1032,7 +1409,23 @@
       setTimeout(startAnimatedShake, 220);
     });
 
-    saveCardBtn.addEventListener('click', exportSlipImage);
+    saveCardBtn.addEventListener('click', openPosterModal);
+
+    posterThemePills.addEventListener('click', (e) => {
+      const btn = e.target.closest('.theme-pill');
+      if (!btn) return;
+      currentPosterTheme = btn.dataset.theme;
+      posterThemePills.querySelectorAll('.theme-pill').forEach((p) => {
+        p.classList.toggle('active', p === btn);
+      });
+      updatePosterPreview();
+    });
+
+    closePosterBtn.addEventListener('click', () => posterModal.classList.remove('open'));
+    posterModal.addEventListener('click', (e) => {
+      if (e.target === posterModal) posterModal.classList.remove('open');
+    });
+    sharePosterBtn.addEventListener('click', shareOrDownloadPoster);
 
     slipModal.addEventListener('click', (e) => {
       if (e.target === slipModal) slipModal.classList.remove('open');
