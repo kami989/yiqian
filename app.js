@@ -89,6 +89,7 @@
   };
 
   let lastSlipTitle = '';
+  let lastLuckyNum = null;
   let currentResult = null;
   let isDrawing = false;
   let shakeEnergy = 0;
@@ -266,14 +267,25 @@
     let slip;
     let luckyNum;
     let cardCode;
+    const refCard = magicState.refCard || '';
+    const refMode = magicState.refMode || 'bottom';
 
     if (isHit) {
       const topPool = DATA.slips.filter((s) => s.tier === 'top');
       slip = pickSlipFromPool(topPool);
-      luckyNum = magicState.targetNumber
-        ? Number(magicState.targetNumber)
-        : randomInt(1, 52);
-      cardCode = magicState.targetCard || DATA.randomCardCode();
+      if (magicState.targetNumber && magicState.targetCard) {
+        luckyNum = Number(magicState.targetNumber);
+        cardCode = magicState.targetCard;
+      } else if (magicState.targetNumber) {
+        luckyNum = Number(magicState.targetNumber);
+        cardCode = DATA.getMnemonicaCardAt(luckyNum, refCard, refMode);
+      } else if (magicState.targetCard) {
+        cardCode = magicState.targetCard;
+        luckyNum = DATA.getMnemonicaPosition(cardCode, refCard, refMode);
+      } else {
+        luckyNum = randomInt(1, 52, lastLuckyNum);
+        cardCode = DATA.getMnemonicaCardAt(luckyNum, refCard, refMode);
+      }
 
       // 命中后处理自动复位
       magicState.stealthArmed = false;
@@ -285,18 +297,18 @@
     } else if (useBait) {
       const baitPool = DATA.slips.filter((s) => s.tier === 'bait');
       slip = pickSlipFromPool(baitPool);
-      luckyNum = randomInt(1, 52, magicState.targetNumber);
-      cardCode = randomCardAvoiding(magicState.targetCard);
+      luckyNum = randomInt(1, 52, magicState.targetNumber || lastLuckyNum);
+      cardCode = DATA.getMnemonicaCardAt(luckyNum, refCard, refMode);
       saveState();
     } else {
-      // 100% 公平模式（在 stealth 待命阶段也避免误撞目标值）
+      // 默认随机模式：吉数完全随机，守护牌自动严格对应当前 Mnemonica 该位置的牌
       slip = pickSlipFromPool(DATA.slips);
-      const avoidNum = magicState.mode === 'stealth' ? magicState.targetNumber : null;
-      const avoidCard = magicState.mode === 'stealth' ? magicState.targetCard : null;
+      const avoidNum = magicState.mode === 'stealth' ? (magicState.targetNumber || lastLuckyNum) : lastLuckyNum;
       luckyNum = randomInt(1, 52, avoidNum);
-      cardCode = randomCardAvoiding(avoidCard);
+      cardCode = DATA.getMnemonicaCardAt(luckyNum, refCard, refMode);
     }
 
+    lastLuckyNum = luckyNum;
     updateStealthIndicator();
 
     return {
