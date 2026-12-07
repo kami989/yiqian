@@ -3,15 +3,17 @@
 (function () {
   const DATA = window.FORTUNE_DATA;
   const AUDIO = window.BAMBOO_AUDIO;
+  const SCENE3D = window.FORTUNE_3D;
   const STORAGE_KEY = 'yiqian_state_v1';
   const HISTORY_KEY = 'yiqian_history_v1';
 
   // === DOM 引用 ===
   const $ = (id) => document.getElementById(id);
+  const stageCanvas = $('stageCanvas');
   const sealBtn = $('sealBtn');
   const sealDot = $('sealDot');
   const dateLine = $('dateLine');
-  const almanacRibbonText = $('almanacRibbonText');
+  const almanacSubline = $('almanacSubline');
   const muteBtn = $('muteBtn');
   const iconSoundOn = $('iconSoundOn');
   const iconSoundOff = $('iconSoundOff');
@@ -19,8 +21,7 @@
   const historyBtn = $('historyBtn');
   const stagePrompt = $('stagePrompt');
   const cylinderStage = $('cylinderStage');
-  const flyingStick = $('flyingStick');
-  const flyingStickText = $('flyingStickText');
+  const shakeMeterWrap = $('shakeMeterWrap');
   const shakeMeterFill = $('shakeMeterFill');
   const shakeBtn = $('shakeBtn');
   const enableMotionBtn = $('enableMotionBtn');
@@ -85,7 +86,7 @@
   let lastSlipTitle = '';
   let lastLuckyNum = null;
   let currentResult = null;
-  let currentPosterTheme = 'paper';
+  let currentPosterTheme = 'ink';
   let currentPosterDataUrl = '';
   let currentPosterBlob = null;
   let isDrawing = false;
@@ -104,6 +105,9 @@
   function closeModal(modalEl) {
     if (!modalEl || !modalEl.classList.contains('open')) return;
     modalEl.classList.remove('open');
+    if (modalEl === slipModal && SCENE3D) {
+      SCENE3D.resetEject();
+    }
     if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
       try { lastFocusedEl.focus(); } catch (_) {}
       lastFocusedEl = null;
@@ -125,10 +129,10 @@
     const m = d.getMonth() + 1;
     const day = d.getDate();
     const alm = DATA.getTodayAlmanac(d);
-    dateLine.textContent = `${m}月${day}日 · ${alm.dayGZ}日 · ${alm.jianChu}`;
-    if (almanacRibbonText) {
+    dateLine.textContent = `${m}月${day}日 · ${alm.jianChu}`;
+    if (almanacSubline) {
       const topYi = alm.yi.split('、').slice(0, 2).join('、');
-      almanacRibbonText.textContent = `${alm.ganZhiFull} · ${alm.godName}${alm.godType} · 宜${topYi}`;
+      almanacSubline.textContent = `${alm.ganZhiFull} · ${alm.godName}${alm.godType} · 宜${topYi}`;
     }
   }
 
@@ -350,10 +354,13 @@
     AUDIO.playChime();
   }
 
-  // === 摇签动画与物理反馈 ===
+  // === 摇签动画与 3D 物理反馈 ===
   function setMeter(val) {
     shakeEnergy = Math.max(0, Math.min(100, val));
     shakeMeterFill.style.width = shakeEnergy + '%';
+    if (shakeMeterWrap) {
+      shakeMeterWrap.classList.toggle('active', shakeEnergy > 1);
+    }
   }
 
   function triggerVibrate(pattern) {
@@ -365,16 +372,13 @@
   function completeDraw() {
     if (isDrawing) return;
     isDrawing = true;
-    cylinderStage.classList.remove('shaking');
     setMeter(100);
 
     const result = drawFortune();
-    flyingStickText.textContent = result.slip.level.slice(0, 2);
     const reduced = prefersReducedMotion();
-    if (!reduced) {
-      flyingStick.classList.remove('eject');
-      void flyingStick.offsetWidth; // reflow
-      flyingStick.classList.add('eject');
+    if (SCENE3D) {
+      SCENE3D.setShaking(false, 0);
+      SCENE3D.triggerEject(result.slip.level.slice(0, 2));
     }
 
     AUDIO.playStickDrop();
@@ -386,14 +390,15 @@
       setMeter(0);
       isDrawing = false;
       stagePrompt.textContent = '默念心中所问，轻摇竹筒';
-    }, reduced ? 120 : 680);
+    }, reduced ? 160 : 720);
   }
 
-  // 点击按钮/签筒时的模拟摇晃流程（桌面与手机通用）
+  // 点击按钮/签筒时的 3D 模拟摇晃流程（桌面与手机通用）
   function startAnimatedShake() {
     if (isDrawing || slipModal.classList.contains('open') || magicModal.classList.contains('open')) return;
     AUDIO.unlock();
     requestMotionIfNeededSilently();
+    if (SCENE3D) SCENE3D.resetEject();
 
     if (prefersReducedMotion()) {
       AUDIO.playRattleBurst(0.7);
@@ -402,19 +407,20 @@
     }
 
     isDrawing = true;
-    cylinderStage.classList.add('shaking');
+    if (SCENE3D) SCENE3D.setShaking(true, 0.75);
     stagePrompt.textContent = '竹签轻响，心诚则灵…';
 
     const startTs = performance.now();
-    const duration = 880;
+    const duration = 900;
     let lastBurst = 0;
 
     function tick(now) {
       const elapsed = now - startTs;
       const pct = Math.min(100, (elapsed / duration) * 100);
       setMeter(pct);
+      if (SCENE3D) SCENE3D.setShaking(true, 0.55 + (pct / 100) * 0.45);
 
-      if (now - lastBurst > 150) {
+      if (now - lastBurst > 145) {
         AUDIO.playRattleBurst(0.65 + (pct / 100) * 0.3);
         triggerVibrate(18);
         lastBurst = now;
@@ -453,7 +459,7 @@
 
     if (delta > 11.5) {
       AUDIO.unlock();
-      cylinderStage.classList.add('shaking');
+      if (SCENE3D) SCENE3D.pulseShake(Math.min(1, delta / 24));
       stagePrompt.textContent = '继续摇晃，即将落签…';
       const gain = Math.min(34, (delta - 9) * 1.45);
       setMeter(shakeEnergy + gain);
@@ -470,7 +476,7 @@
         completeDraw();
       } else {
         decayTimer = setTimeout(() => {
-          cylinderStage.classList.remove('shaking');
+          if (SCENE3D) SCENE3D.setShaking(false, 0);
           if (!isDrawing) {
             stagePrompt.textContent = '默念心中所问，轻摇竹筒';
             const fade = setInterval(() => {
@@ -491,7 +497,7 @@
     window.addEventListener('devicemotion', handleDeviceMotion);
     motionListening = true;
     enableMotionBtn.classList.add('hidden');
-    hintText.textContent = '已开启体感感应：直接摇晃手机，或点按签筒求签';
+    hintText.textContent = '摇晃手机或轻触竹筒，不满意可随时重摇';
   }
 
   let askedIosOnce = false;
@@ -1338,7 +1344,7 @@
     lastFocusedEl = document.activeElement;
     const list = getHistory();
     if (!list.length) {
-      historyList.innerHTML = '<div style="text-align:center;color:#6a5d51;padding:28px 0;font-size:13px;">今日尚未求签，轻摇竹筒试一试吧</div>';
+      historyList.innerHTML = '<div style="text-align:center;color:#9f9181;padding:28px 0;font-size:13px;">今日尚未求签，轻摇竹筒试一试吧</div>';
     } else {
       historyList.innerHTML = list.map((item, idx) => {
         const extra =
@@ -1348,17 +1354,17 @@
             ? `守护牌 ${item.cardLabel}`
             : `吉数 ${item.luckyNum} · ${item.cardLabel}`;
         const badgeColor = item.level === '小凶' || item.level === '下下签'
-          ? '#5f564f'
+          ? '#a99d91'
           : item.level === '中平'
-          ? '#8a6b39'
-          : '#b6342a';
+          ? '#d6b26c'
+          : '#e25c4e';
         return `
           <button type="button" class="history-item" data-idx="${idx}">
             <div>
-              <div style="font-weight:600;color:#1c1917;font-size:15px;">${item.title} <span style="font-size:12px;color:${badgeColor};margin-left:5px;">${item.level}</span></div>
+              <div style="font-weight:600;color:#f6efe3;font-size:15px;">${item.title} <span style="font-size:12px;color:${badgeColor};margin-left:6px;">${item.level}</span></div>
               <div class="history-meta">${item.time} · ${extra}</div>
             </div>
-            <div style="font-size:19px;font-weight:700;color:#6f4c2b;font-family:Georgia,serif;">${item.displayMode === 'card' ? item.cardLabel : item.luckyNum}</div>
+            <div style="font-size:19px;font-weight:700;color:#d6b26c;font-family:Georgia,serif;font-variant-numeric:tabular-nums;">${item.displayMode === 'card' ? item.cardLabel : item.luckyNum}</div>
           </button>
         `;
       }).join('');
@@ -1393,6 +1399,9 @@
 
   // === 初始化 ===
   function init() {
+    if (SCENE3D && stageCanvas) {
+      SCENE3D.init(stageCanvas);
+    }
     formatTodayHeader();
     loadState();
     checkIncomingCipherUrl();
@@ -1404,7 +1413,60 @@
     registerSW();
 
     shakeBtn.addEventListener('click', startAnimatedShake);
-    cylinderStage.addEventListener('click', startAnimatedShake);
+
+    // 3D 签筒支持轻点求签，也支持按住左右拖拽真实摇晃
+    let dragActive = false;
+    let dragMoved = 0;
+    let lastDragX = 0;
+    let lastDragY = 0;
+
+    cylinderStage.addEventListener('pointerdown', (e) => {
+      if (isDrawing || slipModal.classList.contains('open') || magicModal.classList.contains('open')) return;
+      AUDIO.unlock();
+      dragActive = true;
+      dragMoved = 0;
+      lastDragX = e.clientX;
+      lastDragY = e.clientY;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragActive || isDrawing) return;
+      const dist = Math.hypot(e.clientX - lastDragX, e.clientY - lastDragY);
+      lastDragX = e.clientX;
+      lastDragY = e.clientY;
+      dragMoved += dist;
+      if (dist > 6) {
+        if (SCENE3D) SCENE3D.pulseShake(Math.min(1, dist / 24));
+        setMeter(shakeEnergy + Math.min(14, dist * 0.42));
+        stagePrompt.textContent = '继续摇晃，即将落签…';
+        const now = performance.now();
+        if (now - lastRattleSoundTs > 135) {
+          AUDIO.playRattleBurst(Math.min(1, 0.45 + dist / 35));
+          lastRattleSoundTs = now;
+        }
+        if (shakeEnergy >= 100) {
+          dragActive = false;
+          completeDraw();
+        }
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!dragActive) return;
+      dragActive = false;
+      if (dragMoved < 14) {
+        startAnimatedShake();
+      } else if (!isDrawing) {
+        if (SCENE3D) SCENE3D.setShaking(false, 0);
+        if (shakeEnergy >= 55) {
+          completeDraw();
+        } else {
+          setMeter(0);
+          stagePrompt.textContent = '默念心中所问，轻摇竹筒';
+        }
+      }
+    });
+
     cylinderStage.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -1438,6 +1500,7 @@
 
     redrawBtn.addEventListener('click', () => {
       slipModal.classList.remove('open');
+      if (SCENE3D) SCENE3D.resetEject();
       setTimeout(startAnimatedShake, 200);
     });
 

@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#F5EFE6" />
+  <meta name="theme-color" content="#0D0907" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="一签" />
   <title>一签 · 每日灵签</title>
   <link rel="manifest" href="./manifest.json" />
@@ -14,16 +14,11 @@
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <!-- 底部淡墨远山云气装饰（纯视觉，不参与交互） -->
-  <div class="ambient-mountains" aria-hidden="true">
-    <svg viewBox="0 0 440 160" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M0 132 C68 88, 128 102, 196 118 C272 135, 344 74, 440 108 L440 160 L0 160 Z" fill="rgba(125, 97, 68, 0.055)"/>
-      <path d="M0 144 C92 114, 178 134, 266 106 C332 86, 388 118, 440 126 L440 160 L0 160 Z" fill="rgba(125, 97, 68, 0.045)"/>
-    </svg>
-  </div>
+  <!-- 全屏实时 3D 签筒光影画布 -->
+  <canvas id="stageCanvas" class="stage-canvas" aria-hidden="true"></canvas>
 
   <div class="app-shell">
-    <!-- 顶部栏 -->
+    <!-- 无框沉浸式顶栏 -->
     <header class="topbar">
       <div class="brand">
         <button id="sealBtn" class="seal-btn" type="button" aria-label="一签印章">
@@ -32,12 +27,12 @@
         </button>
         <div class="brand-text">
           <h1>一签</h1>
-          <div id="dateLine" class="date-line">今日宜静心问事</div>
+          <div id="dateLine" class="date-line">岁次干支加载中</div>
         </div>
       </div>
 
-      <div class="top-actions">
-        <button id="muteBtn" class="icon-pill" type="button" aria-label="切换音效开关" aria-pressed="false">
+      <nav class="top-actions" aria-label="功能栏">
+        <button id="muteBtn" class="nav-btn" type="button" aria-label="切换音效开关" aria-pressed="false">
           <svg id="iconSoundOn" class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
@@ -51,7 +46,7 @@
           <span id="muteLabel">声效</span>
         </button>
 
-        <button id="historyBtn" class="icon-pill" type="button" aria-label="查看今日签簿">
+        <button id="historyBtn" class="nav-btn" type="button" aria-label="查看今日签簿">
           <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
             <path d="M8 7h8"></path>
@@ -59,167 +54,50 @@
           </svg>
           <span>签簿</span>
         </button>
-      </div>
+      </nav>
     </header>
 
-    <!-- 今日老黄历微雅签条 -->
-    <div id="almanacRibbon" class="almanac-ribbon" aria-live="polite">
-      <span class="ribbon-dot" aria-hidden="true"></span>
-      <span id="almanacRibbonText">岁次干支 · 建除值神加载中</span>
-    </div>
-
-    <!-- 中央签筒舞台 -->
+    <!-- 上方留白语境与中央 3D 签筒可交互热区 -->
     <main class="stage">
-      <div class="zen-quote">
-        <p id="stagePrompt" aria-live="polite">默念心中所问，轻摇竹筒</p>
+      <div class="stage-heading">
+        <p id="stagePrompt" class="stage-prompt" aria-live="polite">默念心中所问，轻摇竹筒</p>
+        <p id="almanacSubline" class="almanac-subline"></p>
       </div>
 
-      <div id="cylinderStage" class="cylinder-stage" role="button" tabindex="0" aria-label="轻触或摇晃手机求签">
-        <!-- 双层月相细金光环 -->
-        <div class="halo-outer" aria-hidden="true"></div>
-        <div class="halo-circle" aria-hidden="true"></div>
+      <!-- 透明无障碍交互层，直接覆盖中央 3D 签筒，支持点击、键盘与手势轻摇 -->
+      <div id="cylinderStage" class="cylinder-hotspot" role="button" tabindex="0" aria-label="点击或摇晃手机求签"></div>
 
-        <!-- 弹出竹签 -->
-        <div id="flyingStick" class="flying-stick" aria-hidden="true">
-          <span id="flyingStickText">上签</span>
+      <!-- 底部主操作区 -->
+      <div class="lower-horizon">
+        <div id="shakeMeterWrap" class="shake-meter-wrap" aria-hidden="true">
+          <div id="shakeMeterFill" class="shake-meter-fill"></div>
         </div>
 
-        <!-- 精修竹木签筒 SVG（含雕漆光泽、鎏金腰箍与红穗流苏） -->
-        <div class="cylinder-wrap">
-          <svg class="cylinder-svg" viewBox="0 0 210 286" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <defs>
-              <linearGradient id="tubeGrad" x1="30" y1="100" x2="180" y2="100" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#4A2D15"/>
-                <stop offset="18%" stop-color="#7B4F29"/>
-                <stop offset="46%" stop-color="#B6834D"/>
-                <stop offset="68%" stop-color="#8C5B31"/>
-                <stop offset="90%" stop-color="#5B381B"/>
-                <stop offset="100%" stop-color="#3E2410"/>
-              </linearGradient>
-              <linearGradient id="rimGrad" x1="40" y1="88" x2="170" y2="88" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#3B220F"/>
-                <stop offset="50%" stop-color="#1E1108"/>
-                <stop offset="100%" stop-color="#4B2D16"/>
-              </linearGradient>
-              <linearGradient id="stickGrad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#DFBE83"/>
-                <stop offset="48%" stop-color="#F9E8C4"/>
-                <stop offset="100%" stop-color="#BF9352"/>
-              </linearGradient>
-              <linearGradient id="goldBand" x1="38" y1="0" x2="172" y2="0" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#8A672D"/>
-                <stop offset="38%" stop-color="#F1D99B"/>
-                <stop offset="65%" stop-color="#C89E53"/>
-                <stop offset="100%" stop-color="#7B5A24"/>
-              </linearGradient>
-              <linearGradient id="plaqueRed" x1="80" y1="150" x2="130" y2="218" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#C63D33"/>
-                <stop offset="100%" stop-color="#8F221A"/>
-              </linearGradient>
-            </defs>
-
-            <!-- 筒底投影 -->
-            <ellipse cx="105" cy="269" rx="54" ry="10" fill="rgba(45, 29, 15, 0.16)"/>
-
-            <!-- 筒口背面暗部 -->
-            <ellipse cx="105" cy="96" rx="60" ry="16" fill="url(#rimGrad)"/>
-
-            <!-- 七支层次错落的竹签 -->
-            <g id="sticksGroup">
-              <g class="stick-item" transform="rotate(-12 72 96)">
-                <rect x="65" y="25" width="10.5" height="82" rx="3" fill="url(#stickGrad)" stroke="#7A5226" stroke-width="0.7"/>
-                <rect x="65" y="25" width="10.5" height="9.5" rx="2" fill="#B53329"/>
-              </g>
-              <g class="stick-item" transform="rotate(-7 85 96)">
-                <rect x="78" y="15" width="10.5" height="92" rx="3" fill="url(#stickGrad)" stroke="#7A5226" stroke-width="0.7"/>
-                <rect x="78" y="15" width="10.5" height="9.5" rx="2" fill="#B53329"/>
-              </g>
-              <g class="stick-item" transform="rotate(-2.5 96 96)">
-                <rect x="91" y="19" width="10.5" height="88" rx="3" fill="url(#stickGrad)" stroke="#7A5226" stroke-width="0.7"/>
-                <rect x="91" y="19" width="10.5" height="9.5" rx="2" fill="#B53329"/>
-              </g>
-              <g class="stick-item" transform="rotate(1.5 106 96)">
-                <rect x="102" y="11" width="11" height="96" rx="3" fill="url(#stickGrad)" stroke="#7A5226" stroke-width="0.7"/>
-                <rect x="102" y="11" width="11" height="10" rx="2" fill="#B53329"/>
-              </g>
-              <g class="stick-item" transform="rotate(5.5 117 96)">
-                <rect x="114" y="18" width="10.5" height="89" rx="3" fill="url(#stickGrad)" stroke="#7A5226" stroke-width="0.7"/>
-                <rect x="114" y="18" width="10.5" height="9.5" rx="2" fill="#B53329"/>
-              </g>
-              <g class="stick-item" transform="rotate(9.5 128 96)">
-                <rect x="125" y="24" width="10.5" height="83" rx="3" fill="url(#stickGrad)" stroke="#7A5226" stroke-width="0.7"/>
-                <rect x="125" y="24" width="10.5" height="9.5" rx="2" fill="#B53329"/>
-              </g>
-              <g class="stick-item" transform="rotate(13.5 138 96)">
-                <rect x="135" y="32" width="10" height="75" rx="3" fill="url(#stickGrad)" stroke="#7A5226" stroke-width="0.7"/>
-                <rect x="135" y="32" width="10" height="9" rx="2" fill="#B53329"/>
-              </g>
-            </g>
-
-            <!-- 签筒主体 -->
-            <path d="M45 96 L53 244 C54 259 77 268 105 268 C133 268 156 259 157 244 L165 96 C163 108 137 114 105 114 C73 114 47 108 45 96 Z" fill="url(#tubeGrad)"/>
-
-            <!-- 筒身温润竖向高光 -->
-            <path d="M84 114 L87 264" stroke="rgba(255, 238, 206, 0.16)" stroke-width="8" stroke-linecap="round"/>
-
-            <!-- 筒口外沿双线高光 -->
-            <path d="M45 96 C47 108 73 114 105 114 C137 114 163 108 165 96" stroke="#E2C088" stroke-width="2.2" fill="none" opacity="0.88"/>
-
-            <!-- 鎏金腰箍（上下两条） -->
-            <path d="M48 130 C63 138 147 138 162 130 L161.5 137 C146 145 64 145 48.5 137 Z" fill="url(#goldBand)"/>
-            <path d="M52 226 C67 234 143 234 158 226 L157.5 233 C142 241 68 241 52.5 233 Z" fill="url(#goldBand)"/>
-
-            <!-- 右侧朱砂丝绳盘扣与红穗流苏 -->
-            <g class="tassel-group">
-              <path d="M161 134 C174 139 178 150 177 166" stroke="#A82C23" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-              <circle cx="177" cy="170" r="4.5" fill="#C9A258" stroke="#8C221A" stroke-width="1.2"/>
-              <path d="M174 175 L171 212 M177 175 L177 216 M180 175 L183 211" stroke="#B6342A" stroke-width="2" stroke-linecap="round"/>
-            </g>
-
-            <!-- 筒身朱砂牌匾 -->
-            <rect x="80" y="151" width="50" height="64" rx="10" fill="url(#plaqueRed)" stroke="#E8CB8E" stroke-width="1.6"/>
-            <rect x="84.5" y="155.5" width="41" height="55" rx="6.5" fill="none" stroke="rgba(250,244,232,0.42)" stroke-width="1"/>
-            <text x="105" y="188" text-anchor="middle" fill="#FAF4E8" font-size="25" font-weight="700" font-family="'Songti SC','Noto Serif SC',serif">靈</text>
-            <text x="105" y="205" text-anchor="middle" fill="#F3D8A4" font-size="10" letter-spacing="2" font-family="'Songti SC','Noto Serif SC',serif">一 簽</text>
-          </svg>
-        </div>
-      </div>
-
-      <div class="shake-meter-wrap" aria-hidden="true">
-        <div id="shakeMeterFill" class="shake-meter-fill"></div>
-      </div>
-
-      <div class="action-area">
         <button id="shakeBtn" class="primary-btn" type="button">
-          <svg class="ui-icon btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M2 12c0-2.5 1-4.8 2.6-6.4"></path>
-            <path d="M22 12c0-2.5-1-4.8-2.6-6.4"></path>
-            <rect x="7" y="4" width="10" height="16" rx="2.5"></rect>
-            <path d="M11 8h2"></path>
-          </svg>
           <span>摇一摇求签</span>
         </button>
-        <button id="enableMotionBtn" class="motion-perm-btn hidden" type="button">轻触开启手机「摇一摇」感应</button>
-        <div id="hintText" class="hint-text">摇晃手机或轻触签筒 · 不满意可随时重摇</div>
+
+        <button id="enableMotionBtn" class="motion-perm-btn hidden" type="button">开启手机体感摇一摇</button>
+        <p id="hintText" class="hint-text">摇晃手机或轻触竹筒，不满意可随时重摇</p>
       </div>
     </main>
 
-    <!-- 底部落款（连续轻点5次也可打开暗门） -->
+    <!-- 底部极简落款（连点 5 下唤出暗门） -->
     <footer class="footer-bar">
       <button id="footerMotto" class="footer-motto" type="button" tabindex="-1">心诚则灵 · 逢吉问事</button>
     </footer>
   </div>
 
-  <!-- 右下角极隐形单点触发区（供自由重摇时暗中点亮“下一摇必中”） -->
+  <!-- 右下角隐形单点触发区（暗角遥控模式专用） -->
   <button id="stealthCorner" class="stealth-corner" type="button" aria-hidden="true" tabindex="-1"></button>
 
-  <!-- 签文结果（直接以精美高清签卡形态展开，支持实时切换主题、长按保存或重摇） -->
+  <!-- 签文结果（直接展开高清签卡，默认玄墨鎏金，可一键切洒金宣纸） -->
   <div id="slipModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="灵签结果签卡">
     <div class="poster-sheet">
       <div class="poster-head">
         <div class="theme-pills" id="posterThemePills" role="tablist" aria-label="签卡风格切换">
-          <button type="button" class="theme-pill active" role="tab" aria-selected="true" data-theme="paper">洒金宣纸</button>
-          <button type="button" class="theme-pill" role="tab" aria-selected="false" data-theme="ink">玄墨鎏金</button>
+          <button type="button" class="theme-pill active" role="tab" aria-selected="true" data-theme="ink">玄墨鎏金</button>
+          <button type="button" class="theme-pill" role="tab" aria-selected="false" data-theme="paper">洒金宣纸</button>
         </div>
         <button id="closeSlipBtn" class="close-x dark" type="button" aria-label="关闭签卡">
           <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -231,7 +109,7 @@
       <div class="poster-frame">
         <img id="posterPreviewImg" class="poster-img" alt="一签高清灵签卡" />
       </div>
-      <div class="poster-tip">长按签卡直接存相册 · 顶部可实时切换风格</div>
+      <div class="poster-tip">长按签卡直接存相册，顶部可切换风格</div>
       <div class="poster-actions-grid">
         <button id="redrawBtn" class="btn-outline-dark" type="button">
           <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -254,7 +132,7 @@
     </div>
   </div>
 
-  <!-- 历史签簿弹窗 -->
+  <!-- 历史签簿弹窗（深玄鎏金统一视觉语言） -->
   <div id="historyModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="今日签簿">
     <div class="sheet-card">
       <div class="sheet-head">
@@ -262,7 +140,7 @@
           <h2>今日签簿</h2>
           <p class="sheet-sub">轻点任意记录可重新展开签卡</p>
         </div>
-        <button id="closeHistoryBtn" class="close-x" type="button" aria-label="关闭签簿">
+        <button id="closeHistoryBtn" class="close-x dark" type="button" aria-label="关闭签簿">
           <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -277,7 +155,7 @@
   <div id="magicModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="暗门控制台">
     <div class="magic-panel">
       <div class="sheet-head" style="margin-bottom:4px;">
-        <h2>✦ 暗门控制台</h2>
+        <h2>暗门控制台</h2>
         <button id="closeMagicBtn" class="close-x dark" type="button" aria-label="关闭暗门控制台">
           <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -287,7 +165,6 @@
       </div>
       <div class="magic-sub">长按左上角朱砂印章 1.2s 或连点底部落款 5 下唤出</div>
 
-      <!-- 1. 运行模式 -->
       <div class="magic-section">
         <div class="magic-section-title">
           <span>运行模式</span>
@@ -303,12 +180,11 @@
           <label for="hitOnNth">第几摇命中（前几摇自动出诱饵签）</label>
           <input id="hitOnNth" class="dark-input" type="number" min="1" max="10" value="2" />
         </div>
-        <div id="stealthTipRow" class="hidden" style="margin-top:8px;font-size:12px;color:#cfc6bc;line-height:1.55;">
-          观众可自由摇任意多次（全真随机）。你只需暗中轻点屏幕<b>右下角透明区</b>，左上印章右下角亮起微弱金点，<b>下一摇必中</b>！
+        <div id="stealthTipRow" class="hidden" style="margin-top:8px;font-size:13px;color:#cfc6bc;line-height:1.55;">
+          观众可自由摇任意多次（全真随机）。你只需暗中轻点屏幕<b>右下角透明区</b>，左上印章右下角亮起微弱金点，<b>下一摇必中</b>。
         </div>
       </div>
 
-      <!-- 2. Mnemonica 莫妮卡牌序实时联动 -->
       <div class="magic-section">
         <div class="magic-section-title">
           <span>Mnemonica 莫妮卡牌序联动</span>
@@ -351,7 +227,6 @@
         <div id="stackMiniGrid" class="stack-mini-grid hidden"></div>
       </div>
 
-      <!-- 3. 目标吉数与守护牌 -->
       <div class="magic-section">
         <div class="magic-section-title"><span>目标结果与签面显示</span></div>
 
@@ -389,10 +264,9 @@
         </label>
       </div>
 
-      <!-- 4. 观众手机加密直链 -->
       <div class="magic-section">
         <div class="magic-section-title"><span>观众自己手机求签（暗码直链）</span></div>
-        <div style="font-size:12.5px;color:#cfc6bc;line-height:1.55;margin-bottom:10px;">
+        <div style="font-size:13px;color:#cfc6bc;line-height:1.55;margin-bottom:10px;">
           把当前目标加密成链接发给观众，对方打开后网址自动抹除参数，摇完命中后自动回归日常公平版。
         </div>
         <button id="copyMagicUrlBtn" type="button" class="magic-btn ghost" style="width:100%;">复制观众专属求签链接</button>
@@ -409,6 +283,7 @@
 
   <script src="./fortunes.js"></script>
   <script src="./audio.js"></script>
+  <script src="./cylinder3d.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

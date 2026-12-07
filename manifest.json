@@ -1,12 +1,12 @@
 {
   "name": "一签 · 每日灵签",
   "short_name": "一签",
-  "description": "心诚则灵，每日一签。轻摇竹筒，问今日运势与吉数。",
+  "description": "心诚则灵，每日一签。轻摇 3D 竹筒，问今日运势与吉数。",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F5EFE6",
-  "theme_color": "#F5EFE6",
+  "background_color": "#0D0907",
+  "theme_color": "#0D0907",
   "icons": [
     {
       "src": "./icon.svg",

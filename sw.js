@@ -1,11 +1,12 @@
-// 《一签》离线缓存 Service Worker (PWA - Network-First 保证在线立即同步最新版，断网无缝离线)
-const CACHE_NAME = 'yiqian-pwa-v7';
+// 《一签》离线缓存 Service Worker (PWA - Network-First)
+const CACHE_NAME = 'yiqian-pwa-v8';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './fortunes.js',
   './audio.js',
+  './cylinder3d.js',
   './app.js',
   './manifest.json',
   './icon.svg'
