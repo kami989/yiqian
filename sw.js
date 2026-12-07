@@ -1,5 +1,5 @@
 // 《一签》离线缓存 Service Worker (PWA - Network-First)
-const CACHE_NAME = 'yiqian-pwa-v8';
+const CACHE_NAME = 'yiqian-pwa-v9';
 const ASSETS = [
   './',
   './index.html',

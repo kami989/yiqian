@@ -53,6 +53,10 @@ window.FORTUNE_3D = (function () {
       return (seed - 1) / 2147483646;
     };
 
+    // 24 支严格约束在筒口内腔的真实 3D 扁平竹片（带各自偏转角 yaw，呈现宽正面 + 薄侧棱）
+    const stickChars = ['壹','贰','叁','肆','伍','陆','柒','捌','玖','拾','甲','乙','丙','丁','戊','己','庚','辛','壬','癸','乾','坤','福','吉'];
+    let charIdx = 0;
+
     rings.forEach((ring, rIdx) => {
       for (let i = 0; i < ring.count; i++) {
         const baseAngle = (i / ring.count) * Math.PI * 2 + rIdx * 0.41 + (rand() - 0.5) * 0.22;
@@ -62,12 +66,13 @@ window.FORTUNE_3D = (function () {
         arr.push({
           nx,
           nz,
-          // 轻微向外自然散开，但绝不越过筒沿
-          lean: nx * (ring.leanBase + rand() * 0.06),
-          length: 108 + rand() * 24 - (nz > 0 ? 4 : 0),
-          width: 9.2 + rand() * 1.4,
+          lean: nx * (ring.leanBase + rand() * 0.055),
+          length: 112 + rand() * 24 - (nz > 0 ? 4 : 0),
+          width: 11.5 + rand() * 1.6,        // 扁竹片正面更宽
+          yaw: (rand() - 0.5) * 0.85,        // 每片竹签绕自身竖轴微转，露出一侧薄厚度棱边
+          label: stickChars[charIdx++ % stickChars.length],
           phase: rand() * Math.PI * 2,
-          tone: rand(), // 细微竹色深浅差异
+          tone: rand(),
           bounce: 0,
           bounceVel: 0
         });
@@ -290,29 +295,28 @@ window.FORTUNE_3D = (function () {
     const rimThick = 6.5;
 
     // ---------------------------------------------------------
-    // LAYER 1: 筒口背面木沿与深邃暗影内腔
+    // LAYER 1: 完整 360° 筒口外沿基底与深邃暗影内腔（消除左右接缝台阶）
     // ---------------------------------------------------------
-    // 外筒口暗沿（后半圈）
     ctx.save();
+    // 完整筒口外圈暗底
     ctx.beginPath();
-    ctx.ellipse(0, topY, topR, topRy, 0, Math.PI, Math.PI * 2);
-    ctx.ellipse(0, topY, topR - rimThick, topRy * 0.82, 0, 0, Math.PI, true);
-    ctx.closePath();
-    const backLipGrad = ctx.createLinearGradient(-topR, topY, topR, topY);
-    backLipGrad.addColorStop(0, '#3C2211');
-    backLipGrad.addColorStop(0.35, '#8A5A32');
-    backLipGrad.addColorStop(0.7, '#5B371B');
-    backLipGrad.addColorStop(1, '#261409');
-    ctx.fillStyle = backLipGrad;
+    ctx.ellipse(0, topY, topR, topRy, 0, 0, Math.PI * 2);
+    const fullLipGrad = ctx.createLinearGradient(-topR, topY, topR, topY);
+    fullLipGrad.addColorStop(0.00, '#2F190C');
+    fullLipGrad.addColorStop(0.28, '#9A693D');
+    fullLipGrad.addColorStop(0.55, '#684020');
+    fullLipGrad.addColorStop(0.88, '#281409');
+    fullLipGrad.addColorStop(1.00, '#4A2C17');
+    ctx.fillStyle = fullLipGrad;
     ctx.fill();
 
-    // 筒口内部深邃阴影空腔
+    // 筒口内部深邃阴影空腔（严格同心，无偏移台阶）
     ctx.beginPath();
-    ctx.ellipse(0, topY + 1.5, topR - rimThick + 0.8, topRy * 0.84, 0, 0, Math.PI * 2);
-    const cavityGrad = ctx.createRadialGradient(-14, topY - 4, 4, 0, topY + 4, topR);
-    cavityGrad.addColorStop(0, '#2B190D');
-    cavityGrad.addColorStop(0.45, '#150B05');
-    cavityGrad.addColorStop(1, '#080402');
+    ctx.ellipse(0, topY, topR - rimThick, topRy * 0.81, 0, 0, Math.PI * 2);
+    const cavityGrad = ctx.createRadialGradient(-14, topY - 4, 4, 0, topY + 2, topR);
+    cavityGrad.addColorStop(0, '#24140A');
+    cavityGrad.addColorStop(0.45, '#120904');
+    cavityGrad.addColorStop(1, '#060301');
     ctx.fillStyle = cavityGrad;
     ctx.fill();
     ctx.restore();
@@ -399,28 +403,28 @@ window.FORTUNE_3D = (function () {
     ctx.restore();
 
     // ---------------------------------------------------------
-    // LAYER 4: 筒口前壁厚木沿高光（立体的点睛之笔！）
+    // LAYER 4: 筒口前壁厚木沿高光（与后沿 100% 严丝合缝）
     // ---------------------------------------------------------
     ctx.save();
     ctx.beginPath();
     ctx.ellipse(0, topY, topR, topRy, 0, 0, Math.PI, false);
-    ctx.ellipse(0, topY, topR - rimThick, topRy * 0.84, 0, Math.PI, 0, true);
+    ctx.ellipse(0, topY, topR - rimThick, topRy * 0.81, 0, Math.PI, 0, true);
     ctx.closePath();
     const frontLipGrad = ctx.createLinearGradient(-topR, topY, topR, topY);
-    frontLipGrad.addColorStop(0.00, '#321B0D');
-    frontLipGrad.addColorStop(0.22, '#B6804A');
-    frontLipGrad.addColorStop(0.40, '#E3B97D'); // 清晰温润木沿高光
-    frontLipGrad.addColorStop(0.68, '#7A4C27');
-    frontLipGrad.addColorStop(0.90, '#2B160B');
-    frontLipGrad.addColorStop(1.00, '#5A381E');
+    frontLipGrad.addColorStop(0.00, '#2F190C');
+    frontLipGrad.addColorStop(0.24, '#B8834E');
+    frontLipGrad.addColorStop(0.42, '#DFB57A');
+    frontLipGrad.addColorStop(0.70, '#724623');
+    frontLipGrad.addColorStop(0.90, '#281409');
+    frontLipGrad.addColorStop(1.00, '#4A2C17');
     ctx.fillStyle = frontLipGrad;
     ctx.fill();
 
-    // 筒口最外缘一条极细鎏金反光丝
-    ctx.strokeStyle = 'rgba(246, 214, 152, 0.36)';
-    ctx.lineWidth = 1.1;
+    // 筒口前缘极细温润反光丝
+    ctx.strokeStyle = 'rgba(246, 214, 152, 0.32)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.ellipse(0, topY, topR - 0.8, topRy - 0.3, 0, 0.08, Math.PI - 0.08);
+    ctx.ellipse(0, topY, topR - 0.8, topRy - 0.3, 0, 0.04, Math.PI - 0.04);
     ctx.stroke();
     ctx.restore();
 
@@ -437,24 +441,22 @@ window.FORTUNE_3D = (function () {
     }
   }
 
-  // === 绘制单支 3D 竹签 ===
+  // === 绘制单支真实 3D 扁平庙宇竹签（宽正面 + 薄侧棱 + 斜切老竹顶 + 竖排古字签号） ===
   function drawSingleBambooStick(st, topY, innerRx, innerRy, isHero, heroProg) {
-    // 底部锚点严格位于筒口内部椭圆中
     const baseX = st.nx * innerRx;
     const baseY = topY + st.nz * innerRy;
 
-    // 深度阴影系数：靠后壁的竹签更暗，靠前的竹签受烛光照亮
     const depthFactor = (st.nz + 0.75) / 1.5; // 0 (后) .. 1 (前)
     let lift = st.bounce;
-    let rot = st.lean + (state.shaking && !reducedMotion ? Math.sin(state.shakePhase * 1.4 + st.phase) * 0.035 : 0);
+    let rot = st.lean + (state.shaking && !reducedMotion ? Math.sin(state.shakePhase * 1.4 + st.phase) * 0.032 : 0);
     let scaleHero = 1;
     let extraX = 0;
 
     if (isHero) {
       const p = easeOutBack(Math.min(1, heroProg));
-      lift = 18 + p * 112;
-      rot = st.lean * (1 - heroProg) + 0.12 * easeOutCubic(heroProg);
-      scaleHero = 1 + 0.22 * easeOutCubic(heroProg);
+      lift = 18 + p * 116;
+      rot = st.lean * (1 - heroProg) + 0.1 * easeOutCubic(heroProg);
+      scaleHero = 1 + 0.25 * easeOutCubic(heroProg);
       extraX = -baseX * 0.45 * easeOutCubic(heroProg);
     }
 
@@ -463,69 +465,113 @@ window.FORTUNE_3D = (function () {
     ctx.rotate(rot);
     ctx.scale(scaleHero, scaleHero);
 
-    const w = st.width;
+    // 根据每片竹签绕自身竖轴的偏转角 yaw 计算正面可见宽度与薄侧面棱厚
+    const effectiveYaw = isHero ? 0.12 : (st.yaw + state.tiltX * 0.6);
+    const faceW = Math.max(5.5, st.width * Math.cos(effectiveYaw * 0.72));
+    const sideW = Math.max(1.8, Math.abs(Math.sin(effectiveYaw)) * 3.8 + 1.4);
+    const sideOnRight = effectiveYaw >= 0;
+
     const h = st.length;
-    // 竹签底端延伸到筒口下方 +65px，被不透明前筒身完美裁切遮挡！
     const yTop = -h + 44;
     const yBot = 58;
-    const totalH = yBot - yTop;
+    const chamfer = 3.2; // 传统削竹签顶端微微斜切的切角（彻底告别圆头火柴！）
 
-    // 主角签暖金光晕
+    const shade = (0.58 + depthFactor * 0.42) * (0.94 + st.tone * 0.1);
+    const halfF = faceW / 2;
+
+    // 1. 侧面薄竹棱边（赋予扁平竹片真实的 3D 厚度感！）
+    ctx.beginPath();
+    if (sideOnRight) {
+      ctx.moveTo(halfF, yTop + chamfer);
+      ctx.lineTo(halfF + sideW, yTop + chamfer + 1.2);
+      ctx.lineTo(halfF + sideW, yBot);
+      ctx.lineTo(halfF, yBot);
+    } else {
+      ctx.moveTo(-halfF, yTop + chamfer);
+      ctx.lineTo(-halfF - sideW, yTop + chamfer + 1.2);
+      ctx.lineTo(-halfF - sideW, yBot);
+      ctx.lineTo(-halfF, yBot);
+    }
+    ctx.closePath();
+    ctx.fillStyle = shadeColor('#6E4C24', shade);
+    ctx.fill();
+
+    // 2. 扁竹片正面主体（微斜切屋脊式/古法平削竹顶）
     if (isHero) {
-      ctx.shadowColor = 'rgba(244, 200, 114, 0.65)';
+      ctx.shadowColor = 'rgba(244, 200, 114, 0.62)';
       ctx.shadowBlur = 22 * heroProg;
     }
 
-    // 3D 竹身柱面渐变（左受光，右暗面）
-    const shade = 0.62 + depthFactor * 0.38;
-    const sg = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+    ctx.beginPath();
+    ctx.moveTo(-halfF + chamfer * 0.65, yTop);
+    ctx.lineTo(halfF - chamfer * 0.65, yTop);
+    ctx.lineTo(halfF, yTop + chamfer);
+    ctx.lineTo(halfF, yBot);
+    ctx.lineTo(-halfF, yBot);
+    ctx.lineTo(-halfF, yTop + chamfer);
+    ctx.closePath();
+
+    // 平直老竹片受光面（平缓微渐变，不做圆柱反光，彻底区别于火柴棍）
+    const fg = ctx.createLinearGradient(-halfF, yTop, halfF, yTop);
     if (isHero) {
-      sg.addColorStop(0, '#D4A55B');
-      sg.addColorStop(0.38, '#FDF0CE');
-      sg.addColorStop(0.75, '#D7A963');
-      sg.addColorStop(1, '#8D612D');
+      fg.addColorStop(0, '#F5DFB0');
+      fg.addColorStop(0.55, '#EBD09B');
+      fg.addColorStop(1, '#CCA568');
     } else {
-      sg.addColorStop(0, shadeColor('#B6884B', shade));
-      sg.addColorStop(0.36, shadeColor('#F5DFB3', shade));
-      sg.addColorStop(0.76, shadeColor('#C59758', shade));
-      sg.addColorStop(1, shadeColor('#6E4921', shade));
+      fg.addColorStop(0, shadeColor('#ECD3A1', shade));
+      fg.addColorStop(0.65, shadeColor('#D7B67E', shade));
+      fg.addColorStop(1, shadeColor('#B99259', shade));
     }
-
-    roundRectPath(ctx, -w / 2, yTop, w, totalH, 3);
-    ctx.fillStyle = sg;
+    ctx.fillStyle = fg;
     ctx.fill();
-
     ctx.shadowBlur = 0;
 
-    // 微妙右侧轮廓线增强签与签之间的空间分离
-    ctx.strokeStyle = 'rgba(30, 16, 7, 0.38)';
-    ctx.lineWidth = 0.7;
+    // 极细暗边勾勒片与片之间的投影缝隙
+    ctx.strokeStyle = 'rgba(24, 13, 5, 0.42)';
+    ctx.lineWidth = 0.65;
     ctx.stroke();
 
-    // 顶部朱砂漆头（带3D立体高光）
-    const tipH = 13;
-    const tg = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
-    tg.addColorStop(0, shadeColor('#821F18', shade));
-    tg.addColorStop(0.38, shadeColor('#D7463A', shade));
-    tg.addColorStop(0.8, shadeColor('#9B251D', shade));
-    tg.addColorStop(1, shadeColor('#55110C', shade));
-    roundRectPath(ctx, -w / 2, yTop, w, tipH, 2.5);
-    ctx.fillStyle = tg;
-    ctx.fill();
+    // 3. 顶端切口高光棱（削竹端面微亮，展现真实竹片厚度）
+    ctx.strokeStyle = `rgba(255, 244, 218, ${0.46 * shade})`;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-halfF + chamfer * 0.65, yTop + 0.6);
+    ctx.lineTo(halfF - chamfer * 0.65, yTop + 0.6);
+    ctx.stroke();
 
-    // 竹签顶端极细高光棱
-    ctx.fillStyle = `rgba(255, 224, 198, ${0.28 * shade})`;
-    ctx.fillRect(-w / 2 + 1.5, yTop + 1, w * 0.45, 1.5);
+    // 4. 细腻纵向老竹丝纹（2 条微弱竖纹）
+    ctx.strokeStyle = `rgba(110, 74, 34, ${0.18 * shade})`;
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(-halfF * 0.35, yTop + 4);
+    ctx.lineTo(-halfF * 0.35, yBot - 10);
+    ctx.moveTo(halfF * 0.3, yTop + 6);
+    ctx.lineTo(halfF * 0.3, yBot - 10);
+    ctx.stroke();
 
-    // 若为主角签且已升起，签身浮现精致竖排朱墨字
-    if (isHero && heroProg > 0.25) {
-      ctx.fillStyle = `rgba(74, 38, 16, ${Math.min(1, (heroProg - 0.25) * 1.8)})`;
-      ctx.font = 'bold 8.5px "Songti SC", "Noto Serif SC", serif';
+    // 5. 古法细朱砂腰线（仅 2px 极克制的一道细红圈，绝非红头火柴！）
+    ctx.fillStyle = `rgba(176, 46, 36, ${0.82 * shade})`;
+    ctx.fillRect(-halfF + 0.4, yTop + 7.5, faceW - 0.8, 2.2);
+
+    // 6. 签面竖排小楷签号（真实庙宇竹签的灵魂辨识度！）
+    if (faceW >= 7.2) {
       ctx.textAlign = 'center';
-      const chars = (state.ejectLabel || '灵签').split('');
-      chars.forEach((ch, ci) => {
-        ctx.fillText(ch, 0, yTop + 26 + ci * 12);
-      });
+      if (isHero && heroProg > 0.2) {
+        ctx.fillStyle = `rgba(138, 30, 22, ${Math.min(1, 0.5 + heroProg * 0.8)})`;
+        ctx.font = 'bold 8.5px "Songti SC", "Noto Serif SC", serif';
+        const chars = (state.ejectLabel || '灵签').split('');
+        chars.forEach((ch, ci) => {
+          ctx.fillText(ch, 0, yTop + 21 + ci * 11.5);
+        });
+      } else if (depthFactor > 0.28) {
+        // 普通竹签正面微现细小焦墨/朱砂古字签号（前排清晰、后排淡隐）
+        const textAlpha = Math.min(0.68, (depthFactor - 0.2) * 0.85);
+        ctx.fillStyle = `rgba(82, 44, 20, ${textAlpha})`;
+        ctx.font = '600 7.2px "Songti SC", "Noto Serif SC", serif';
+        ctx.fillText('第', 0, yTop + 19);
+        ctx.fillText(st.label, 0, yTop + 28.5);
+        ctx.fillText('签', 0, yTop + 38);
+      }
     }
 
     ctx.restore();
